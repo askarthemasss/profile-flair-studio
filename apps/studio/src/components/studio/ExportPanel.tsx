@@ -80,17 +80,20 @@ export const ExportPanel: React.FC = () => {
   const formats: { id: ExportFormat; label: string; icon: LucideIcon }[] = [
     { id: "markdown", label: "Markdown", icon: FileText },
     { id: "html", label: "HTML", icon: Code },
-    { id: "url", label: "Raw URLs", icon: Globe },
+    { id: "url", label: "URLs", icon: Globe },
   ];
 
   return (
-    <div className="notebook-card flex flex-col gap-3 p-5">
+    <section aria-labelledby="export-heading" className="flex flex-col gap-3 p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-charcoal">
-            Export Snippets
+          <h2
+            id="export-heading"
+            className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-charcoal"
+          >
+            Export snippets
           </h2>
-          <p className="mt-0.5 font-display text-xs italic text-warm-grey">
+          <p className="mt-0.5 font-display text-sm italic text-warm-grey">
             Embed your flair into README.md or a portfolio.
           </p>
         </div>
@@ -111,8 +114,8 @@ export const ExportPanel: React.FC = () => {
             {copyStatus === "copied"
               ? "Copied"
               : copyStatus === "failed"
-                ? "Copy Failed"
-                : "Copy Snippet"}
+                ? "Copy failed"
+                : "Copy snippet"}
           </span>
         </button>
       </div>
@@ -125,7 +128,7 @@ export const ExportPanel: React.FC = () => {
             : ""}
       </p>
 
-      <div className="segmented w-full">
+      <div className="segmented w-full" role="group" aria-label="Export format">
         {formats.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -133,11 +136,10 @@ export const ExportPanel: React.FC = () => {
             onClick={() => setExportFormat(id)}
             data-active={exportFormat === id}
             aria-pressed={exportFormat === id}
-            aria-label={label}
             className="segmented__btn flex flex-1 items-center justify-center gap-1.5"
           >
-            <Icon className="h-3 w-3" aria-hidden="true" />
-            <span className="hidden sm:inline">{label}</span>
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{label}</span>
           </button>
         ))}
       </div>
@@ -147,18 +149,17 @@ export const ExportPanel: React.FC = () => {
       </pre>
 
       {copyStatus === "failed" ? (
-        <p className="text-[11px] leading-relaxed text-crimson">
+        <p className="text-sm leading-relaxed text-crimson">
           Could not copy automatically. Select the snippet above and copy it manually.
         </p>
       ) : null}
 
       {!ENV.HAS_RENDER_API ? (
-        <p className="text-[11px] leading-relaxed text-terracotta-ink">
-          No render API configured for this build, so these URLs point at the studio itself. Set{" "}
-          <code className="notebook-inline-code">VITE_RENDER_API_URL</code> to your Worker URL
-          before copying.
+        <p className="text-sm leading-relaxed text-terracotta-ink">
+          No render Worker is configured for this build, so these URLs point at a placeholder host.
+          Set <code className="notebook-inline-code">VITE_RENDER_API_URL</code> before copying.
         </p>
       ) : null}
-    </div>
+    </section>
   );
 };

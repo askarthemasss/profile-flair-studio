@@ -1,60 +1,115 @@
 import React from "react";
 import { AppShell } from "../components/layout/AppShell.js";
+import { CodeBlock } from "../components/ui/CodeBlock.js";
 import { SectionTitle } from "../components/ui/SectionTitle.js";
+import { ENV } from "../lib/env.js";
 import { renderOrigin } from "../lib/render-url.js";
-import { Terminal, Layers, Code, Database } from "lucide-react";
+import { Terminal, Layers, Code, Database, TriangleAlert } from "lucide-react";
+
+const sections = [
+  { id: "endpoints", label: "Endpoints" },
+  { id: "parameters", label: "Parameters" },
+  { id: "embedding", label: "Embedding" },
+  { id: "json-api", label: "JSON API" },
+];
 
 export const DocsPage: React.FC = () => {
+  const embedExample = `<img
+  alt="GitHub overview for torvalds"
+  src="${renderOrigin()}/c/overview/torvalds?theme=obsidian"
+/>`;
+
+  const curlExample = `curl -s ${renderOrigin()}/v1/snapshot/torvalds \\
+  | jq '{schema, login, years: (.years | length)}'`;
+
   return (
     <AppShell>
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="mb-10 border-b border-line pb-6">
+        <div className="mb-8 border-b border-line pb-6">
           <SectionTitle
             as="h1"
             kicker="Reference"
-            description="Developer guide for embedding Sigil flair, customizing query params, and GitHub Actions."
+            description="Embed SVG cards, tune query parameters, and read the versioned JSON API."
           >
             Documentation
           </SectionTitle>
         </div>
 
-        <div className="flex flex-col gap-12">
+        <nav aria-label="On this page" className="mb-10">
+          <ul className="flex flex-wrap gap-2">
+            {sections.map((section) => (
+              <li key={section.id}>
+                <a
+                  href={`#${section.id}`}
+                  className="notebook-chip min-h-11 font-sans text-sm not-italic transition-colors hover:border-line-strong hover:text-charcoal"
+                >
+                  {section.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        {!ENV.HAS_RENDER_API ? (
+          <div
+            role="status"
+            className="notebook-card mb-10 flex items-start gap-3 border-gold/40 bg-gold/10 px-4 py-3"
+          >
+            <TriangleAlert
+              className="mt-0.5 h-4 w-4 shrink-0 text-terracotta-ink"
+              aria-hidden="true"
+            />
+            <p className="text-sm leading-relaxed text-soft-black">
+              This build has no render Worker configured. The URLs below use the placeholder host{" "}
+              <code className="notebook-inline-code">{renderOrigin()}</code> and will not return
+              images or JSON. Set <code className="notebook-inline-code">VITE_RENDER_API_URL</code>{" "}
+              to your deployment before using them.
+            </p>
+          </div>
+        ) : null}
+
+        <div className="flex flex-col gap-14">
           {/* Section 1: Endpoints */}
-          <section className="flex flex-col gap-4">
+          <section id="endpoints" className="flex flex-col gap-4">
             <SectionTitle as="h2" size="section">
               <span className="inline-flex items-center gap-2">
                 <Terminal className="h-5 w-5 text-terracotta" aria-hidden="true" />
-                <span>Card Image Endpoints</span>
+                <span>Card image endpoints</span>
               </span>
             </SectionTitle>
-            <p className="max-w-2xl text-xs leading-relaxed text-soft-black">
-              Cards are delivered as native SVG images directly through Cloudflare Workers. You can
-              embed them into any Markdown, HTML, or static site.
+            <p className="notebook-body max-w-2xl">
+              The render Worker serves cards as native SVG. Point{" "}
+              <code className="notebook-inline-code">VITE_RENDER_API_URL</code> at your deployment,
+              then embed the URLs in Markdown, HTML, or a static site.
             </p>
 
-            <div className="notebook-card p-4 font-mono text-xs">
-              <div className="font-semibold text-terracotta-ink">GET /c/:kind/:username</div>
-              <div className="mt-2 leading-relaxed text-warm-grey">
+            <div className="notebook-card p-4">
+              <code className="font-mono text-sm font-semibold text-terracotta-ink">
+                GET /c/:kind/:username
+              </code>
+              <p className="notebook-body mt-2">
                 Available kinds:{" "}
-                <span className="text-charcoal">
+                <span className="font-mono text-sm text-charcoal">
                   overview, streak, languages, heatmap, skyline, activity, achievements, repo,
                   banner
                 </span>
-              </div>
+                .
+              </p>
             </div>
           </section>
 
           {/* Section 2: Parameters */}
-          <section className="flex flex-col gap-4">
+          <section id="parameters" className="flex flex-col gap-4">
             <SectionTitle as="h2" size="section">
               <span className="inline-flex items-center gap-2">
                 <Layers className="h-5 w-5 text-terracotta" aria-hidden="true" />
-                <span>Common Query Parameters</span>
+                <span>Common query parameters</span>
               </span>
             </SectionTitle>
 
             <div className="notebook-table-wrap">
               <table className="notebook-table">
+                <caption>Parameters accepted by every card endpoint.</caption>
                 <thead>
                   <tr>
                     <th scope="col">Param</th>
@@ -110,15 +165,15 @@ export const DocsPage: React.FC = () => {
           </section>
 
           {/* Section 3: Embed Example */}
-          <section className="flex flex-col gap-4">
+          <section id="embedding" className="flex flex-col gap-4">
             <SectionTitle as="h2" size="section">
               <span className="inline-flex items-center gap-2">
                 <Code className="h-5 w-5 text-terracotta" aria-hidden="true" />
-                <span>Embedding a Card</span>
+                <span>Embedding a card</span>
               </span>
             </SectionTitle>
-            <p className="max-w-2xl text-xs leading-relaxed text-soft-black">
-              Drop a themed card into any Markdown or HTML file. Available builtin themes:{" "}
+            <p className="notebook-body max-w-2xl">
+              Drop a themed card into any Markdown or HTML file. Built-in themes:{" "}
               <code className="notebook-inline-code">obsidian</code>,{" "}
               <code className="notebook-inline-code">monolith</code>,{" "}
               <code className="notebook-inline-code">verdigris</code>,{" "}
@@ -127,23 +182,31 @@ export const DocsPage: React.FC = () => {
               <code className="notebook-inline-code">sandstone</code>.
             </p>
 
-            <pre className="notebook-code">
-              {`<img
-  alt="GitHub Overview"
-  src="${renderOrigin()}/c/overview/torvalds?theme=obsidian"
-/>`}
-            </pre>
+            <CodeBlock code={embedExample} label="embed example" />
+
+            <p className="notebook-body max-w-2xl">
+              If you would rather not depend on a Worker, the{" "}
+              <a
+                href="https://github.com/askarthemasss/profile-flair-studio/tree/main/packages/action"
+                target="_blank"
+                rel="noreferrer"
+                className="text-terracotta-ink underline decoration-gold/60 underline-offset-4 hover:decoration-gold"
+              >
+                GitHub Action
+              </a>{" "}
+              writes static SVG copies into your repository.
+            </p>
           </section>
 
           {/* Section 4: JSON API */}
-          <section className="flex flex-col gap-4">
+          <section id="json-api" className="flex flex-col gap-4">
             <SectionTitle as="h2" size="section">
               <span className="inline-flex items-center gap-2">
                 <Database className="h-5 w-5 text-terracotta" aria-hidden="true" />
                 <span>JSON API</span>
               </span>
             </SectionTitle>
-            <p className="max-w-2xl text-xs leading-relaxed text-soft-black">
+            <p className="notebook-body max-w-2xl">
               Every route is served under <code className="notebook-inline-code">/v1</code>. The
               unversioned paths are kept as aliases, so existing embeds keep working. Every response
               carries <code className="notebook-inline-code">X-Sigil-Api-Version: 1</code>; additive
@@ -152,6 +215,7 @@ export const DocsPage: React.FC = () => {
 
             <div className="notebook-table-wrap">
               <table className="notebook-table">
+                <caption>Versioned JSON endpoints and their cache lifetimes.</caption>
                 <thead>
                   <tr>
                     <th scope="col">Endpoint</th>
@@ -192,17 +256,9 @@ export const DocsPage: React.FC = () => {
               </table>
             </div>
 
-            <pre className="notebook-code">
-              {`curl -s ${renderOrigin()}/v1/snapshot/torvalds | jq '{schema, login, years: (.years | length)}'
+            <CodeBlock code={curlExample} label="curl example" />
 
-{
-  "schema": 1,
-  "login": "torvalds",
-  "years": 3
-}`}
-            </pre>
-
-            <p className="max-w-2xl text-xs leading-relaxed text-soft-black">
+            <p className="notebook-body max-w-2xl">
               The snapshot body is versioned by its{" "}
               <code className="notebook-inline-code">schema</code> field. If a field is renamed or
               removed, <code className="notebook-inline-code">schema</code> increments and a new{" "}

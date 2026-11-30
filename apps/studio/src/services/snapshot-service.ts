@@ -121,8 +121,12 @@ export function getDemoSnapshot(login: string): GithubSnapshot {
   const handle = login.trim() || DEMO_LOGIN;
   if (handle === demoBase.snapshot.login) return demoBase.snapshot;
 
+  const isDemoHandle = handle.toLowerCase() === demoBase.snapshot.login.toLowerCase();
+
   return {
     ...demoBase.snapshot,
+    // A sample for a different handle must not borrow the demo person's name.
+    name: isDemoHandle ? demoBase.snapshot.name : "Sample Profile",
     login: handle,
     topRepos: demoBase.snapshot.topRepos.map((repo) => ({
       ...repo,

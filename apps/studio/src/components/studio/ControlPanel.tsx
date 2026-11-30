@@ -1,9 +1,18 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useIsFetching } from "@tanstack/react-query";
-import { BUILTIN_THEMES, type Theme } from "@sigil/core";
+import { BUILTIN_THEMES, HEX_RE, type Theme } from "@sigil/core";
 import { useStudioStore } from "../../store/studio-store.js";
 import { useProfileLoader } from "../../hooks/useProfileLoader.js";
 import { User, Palette, Sliders, RotateCcw, Search, Loader2 } from "lucide-react";
+
+function normalizeHex(value: string): string {
+  const trimmed = value.trim();
+  return trimmed.startsWith("#") ? trimmed : `#${trimmed}`;
+}
+
+function isHex(value: string): boolean {
+  return HEX_RE.test(normalizeHex(value));
+}
 
 export const ControlPanel: React.FC = () => {
   const { user, theme, overrides, cards, selectedUid, setTheme, setOverride, updateParams, reset } =
@@ -13,6 +22,8 @@ export const ControlPanel: React.FC = () => {
   const themeList = Object.values(BUILTIN_THEMES) as Theme[];
 
   const [draftUser, setDraftUser] = useState(user);
+  const [accentDraft, setAccentDraft] = useState(overrides.accent ?? "");
+  const [bgDraft, setBgDraft] = useState(overrides.bg ?? "");
   const [confirmingReset, setConfirmingReset] = useState(false);
   const resetToggleRef = useRef<HTMLButtonElement>(null);
   const resetConfirmRef = useRef<HTMLButtonElement>(null);
@@ -22,11 +33,22 @@ export const ControlPanel: React.FC = () => {
   // loader and useSnapshot cancel the old request when the store moves.
   const canLoad = draftUser.trim().length > 0;
 
-  // Keep the draft in sync when the store changes from outside this input
+  const accentInvalid = accentDraft.trim().length > 0 && !isHex(accentDraft);
+  const bgInvalid = bgDraft.trim().length > 0 && !isHex(bgDraft);
+
+  // Keep the drafts in sync when the store changes from outside this panel
   // (Reset or a restored persisted handle).
   useEffect(() => {
     setDraftUser(user);
   }, [user]);
+
+  useEffect(() => {
+    setAccentDraft(overrides.accent ?? "");
+  }, [overrides.accent]);
+
+  useEffect(() => {
+    setBgDraft(overrides.bg ?? "");
+  }, [overrides.bg]);
 
   useEffect(() => {
     if (confirmingReset) resetConfirmRef.current?.focus();
@@ -41,6 +63,21 @@ export const ControlPanel: React.FC = () => {
     loadProfile(handle);
   };
 
+  const handleHexChange = (
+    key: "accent" | "bg",
+    value: string,
+    setDraft: (next: string) => void,
+  ) => {
+    setDraft(value);
+    if (!value.trim()) {
+      setOverride(key, null);
+      return;
+    }
+    if (isHex(value)) {
+      setOverride(key, normalizeHex(value));
+    }
+  };
+
   const closeReset = () => {
     setConfirmingReset(false);
     resetToggleRef.current?.focus();
@@ -51,17 +88,22 @@ export const ControlPanel: React.FC = () => {
     // Reset also restores the default handle; if it was already the store
     // value, the sync effect above would not fire, so update the draft here.
     setDraftUser(useStudioStore.getState().user);
+    setAccentDraft("");
+    setBgDraft("");
     closeReset();
   };
 
   return (
-    <div className="notebook-card flex flex-col gap-5 p-5">
+    <section aria-labelledby="settings-heading" className="flex flex-col gap-5 p-5">
       <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
         <div>
-          <h2 className="font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-charcoal">
-            Pack Settings
+          <h2
+            id="settings-heading"
+            className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-charcoal"
+          >
+            Pack settings
           </h2>
-          <p className="mt-0.5 font-display text-xs italic text-warm-grey">
+          <p className="mt-0.5 font-display text-sm italic text-warm-grey">
             A place for the particulars.
           </p>
         </div>
@@ -74,7 +116,7 @@ export const ControlPanel: React.FC = () => {
           aria-expanded={confirmingReset}
           aria-controls="reset-confirmation"
         >
-          <RotateCcw className="h-3 w-3" aria-hidden="true" />
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Reset</span>
         </button>
       </div>
@@ -88,7 +130,7 @@ export const ControlPanel: React.FC = () => {
           }}
           className="rounded-md border border-crimson/30 bg-crimson/5 p-3"
         >
-          <p className="text-[11px] leading-relaxed text-soft-black">
+          <p className="text-sm leading-relaxed text-soft-black">
             Reset the pack to defaults? This clears your cards, theme, and color overrides.
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -98,7 +140,7 @@ export const ControlPanel: React.FC = () => {
               onClick={handleReset}
               className="notebook-btn notebook-btn--danger notebook-btn--sm"
             >
-              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Reset Pack</span>
             </button>
             <button
@@ -116,7 +158,7 @@ export const ControlPanel: React.FC = () => {
       <div className="flex flex-col gap-1.5">
         <label htmlFor="github-username" className="notebook-label">
           <User className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>GitHub Username</span>
+          <span>GitHub username</span>
         </label>
         <form onSubmit={handleLoad} className="flex items-stretch gap-1.5">
           <input
@@ -131,7 +173,7 @@ export const ControlPanel: React.FC = () => {
             autoCorrect="off"
             spellCheck={false}
             maxLength={39}
-            className="notebook-field min-w-0 flex-1 font-mono text-xs"
+            className="notebook-field min-w-0 flex-1 font-mono"
           />
           <button
             type="submit"
@@ -148,7 +190,7 @@ export const ControlPanel: React.FC = () => {
             <span>Load</span>
           </button>
         </form>
-        <p className="text-[10px] leading-relaxed text-warm-grey">
+        <p className="text-sm leading-relaxed text-warm-grey">
           Fetches when you press Load; typing never spends GitHub API calls.
         </p>
       </div>
@@ -157,7 +199,7 @@ export const ControlPanel: React.FC = () => {
       <div className="flex flex-col gap-1.5">
         <span id="card-theme-label" className="notebook-label">
           <Palette className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Card Theme</span>
+          <span>Card theme</span>
         </span>
         <div role="group" aria-labelledby="card-theme-label" className="grid grid-cols-3 gap-1.5">
           {themeList.map((t) => {
@@ -168,13 +210,13 @@ export const ControlPanel: React.FC = () => {
                 type="button"
                 onClick={() => setTheme(t.id)}
                 aria-pressed={active}
-                className={`flex items-center justify-between gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+                className={`flex min-h-11 items-center justify-between gap-1.5 rounded-md border px-2.5 py-2 text-xs font-medium transition-colors ${
                   active
                     ? "border-terracotta bg-blush text-charcoal"
                     : "border-line bg-transparent text-warm-grey hover:border-line-strong hover:text-charcoal"
                 }`}
               >
-                <span>{t.name}</span>
+                <span className="truncate">{t.name}</span>
                 <span
                   aria-hidden="true"
                   className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/20"
@@ -188,10 +230,10 @@ export const ControlPanel: React.FC = () => {
 
       {/* Color Overrides */}
       <div className="flex flex-col gap-2 border-t border-line pt-3">
-        <span className="notebook-label">Color Overrides</span>
+        <span className="notebook-label">Color overrides</span>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label htmlFor="override-accent" className="text-[10px] text-warm-grey">
+            <label htmlFor="override-accent" className="text-sm text-warm-grey">
               Accent
             </label>
             <input
@@ -201,13 +243,21 @@ export const ControlPanel: React.FC = () => {
               placeholder="#B87A5A"
               autoComplete="off"
               spellCheck={false}
-              value={overrides.accent ?? ""}
-              onChange={(e) => setOverride("accent", e.target.value || null)}
-              className="notebook-field mt-1 px-2 py-1 font-mono text-[11px]"
+              maxLength={7}
+              value={accentDraft}
+              onChange={(e) => handleHexChange("accent", e.target.value, setAccentDraft)}
+              aria-invalid={accentInvalid}
+              aria-describedby={accentInvalid ? "accent-error" : undefined}
+              className="notebook-field mt-1 font-mono"
             />
+            {accentInvalid ? (
+              <p id="accent-error" className="mt-1 text-sm text-crimson">
+                Use a 6-digit hex value, e.g. #B87A5A.
+              </p>
+            ) : null}
           </div>
           <div>
-            <label htmlFor="override-background" className="text-[10px] text-warm-grey">
+            <label htmlFor="override-background" className="text-sm text-warm-grey">
               Background
             </label>
             <input
@@ -217,10 +267,18 @@ export const ControlPanel: React.FC = () => {
               placeholder="#141210"
               autoComplete="off"
               spellCheck={false}
-              value={overrides.bg ?? ""}
-              onChange={(e) => setOverride("bg", e.target.value || null)}
-              className="notebook-field mt-1 px-2 py-1 font-mono text-[11px]"
+              maxLength={7}
+              value={bgDraft}
+              onChange={(e) => handleHexChange("bg", e.target.value, setBgDraft)}
+              aria-invalid={bgInvalid}
+              aria-describedby={bgInvalid ? "background-error" : undefined}
+              className="notebook-field mt-1 font-mono"
             />
+            {bgInvalid ? (
+              <p id="background-error" className="mt-1 text-sm text-crimson">
+                Use a 6-digit hex value, e.g. #141210.
+              </p>
+            ) : null}
           </div>
         </div>
       </div>
@@ -230,20 +288,20 @@ export const ControlPanel: React.FC = () => {
         <div className="flex flex-col gap-2.5 border-t border-line pt-3">
           <div className="flex items-center gap-1.5">
             <Sliders className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
-            <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-charcoal">
-              {selectedCard.card.toUpperCase()} Card Options
+            <span className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-charcoal">
+              {selectedCard.card} card options
             </span>
           </div>
 
           {selectedCard.card === "overview" ? (
-            <div className="flex items-center justify-between gap-2 text-xs text-warm-grey">
-              <label htmlFor="param-show-rank">Show Rank Badge</label>
+            <div className="flex items-center justify-between gap-2 text-sm text-warm-grey">
+              <label htmlFor="param-show-rank">Show rank badge</label>
               <select
                 id="param-show-rank"
                 name="show-rank"
                 value={selectedCard.params.show_rank ?? "1"}
                 onChange={(e) => updateParams(selectedCard.uid, { show_rank: e.target.value })}
-                className="notebook-field w-auto px-2 py-1 text-xs"
+                className="notebook-field w-auto"
               >
                 <option value="1">Enabled</option>
                 <option value="0">Disabled</option>
@@ -252,8 +310,8 @@ export const ControlPanel: React.FC = () => {
           ) : null}
 
           {selectedCard.card === "streak" ? (
-            <div className="flex items-center justify-between gap-2 text-xs text-warm-grey">
-              <label htmlFor="param-hide-longest-streak">Hide Longest Streak</label>
+            <div className="flex items-center justify-between gap-2 text-sm text-warm-grey">
+              <label htmlFor="param-hide-longest-streak">Hide longest streak</label>
               <select
                 id="param-hide-longest-streak"
                 name="hide-longest-streak"
@@ -261,7 +319,7 @@ export const ControlPanel: React.FC = () => {
                 onChange={(e) =>
                   updateParams(selectedCard.uid, { hide_longest_streak: e.target.value })
                 }
-                className="notebook-field w-auto px-2 py-1 text-xs"
+                className="notebook-field w-auto"
               >
                 <option value="0">No</option>
                 <option value="1">Yes</option>
@@ -270,8 +328,8 @@ export const ControlPanel: React.FC = () => {
           ) : null}
 
           {selectedCard.card === "languages" ? (
-            <div className="flex items-center justify-between gap-2 text-xs text-warm-grey">
-              <label htmlFor="param-langs-count">Max Languages</label>
+            <div className="flex items-center justify-between gap-2 text-sm text-warm-grey">
+              <label htmlFor="param-langs-count">Max languages</label>
               <input
                 id="param-langs-count"
                 name="langs-count"
@@ -281,63 +339,63 @@ export const ControlPanel: React.FC = () => {
                 max={15}
                 value={selectedCard.params.langs_count ?? "8"}
                 onChange={(e) => updateParams(selectedCard.uid, { langs_count: e.target.value })}
-                className="notebook-field w-16 px-2 py-1 font-mono text-xs"
+                className="notebook-field w-20 font-mono"
               />
             </div>
           ) : null}
 
           {selectedCard.card === "heatmap" ? (
-            <div className="flex items-center justify-between gap-2 text-xs text-warm-grey">
-              <label htmlFor="param-weeks">Weeks to Show</label>
+            <div className="flex items-center justify-between gap-2 text-sm text-warm-grey">
+              <label htmlFor="param-weeks">Weeks to show</label>
               <select
                 id="param-weeks"
                 name="weeks"
                 value={selectedCard.params.weeks ?? "26"}
                 onChange={(e) => updateParams(selectedCard.uid, { weeks: e.target.value })}
-                className="notebook-field w-auto px-2 py-1 text-xs"
+                className="notebook-field w-auto"
               >
-                <option value="12">12 Weeks</option>
-                <option value="26">26 Weeks</option>
-                <option value="52">52 Weeks (Full Year)</option>
+                <option value="12">12 weeks</option>
+                <option value="26">26 weeks</option>
+                <option value="52">52 weeks (full year)</option>
               </select>
             </div>
           ) : null}
 
           {selectedCard.card === "activity" ? (
-            <div className="flex items-center justify-between gap-2 text-xs text-warm-grey">
-              <label htmlFor="param-show-dots">Show Point Dots</label>
+            <div className="flex items-center justify-between gap-2 text-sm text-warm-grey">
+              <label htmlFor="param-show-dots">Show point dots</label>
               <select
                 id="param-show-dots"
                 name="show-dots"
                 value={selectedCard.params.show_dots ?? "0"}
                 onChange={(e) => updateParams(selectedCard.uid, { show_dots: e.target.value })}
-                className="notebook-field w-auto px-2 py-1 text-xs"
+                className="notebook-field w-auto"
               >
                 <option value="0">Lines only</option>
-                <option value="1">Show Dots</option>
+                <option value="1">Show dots</option>
               </select>
             </div>
           ) : null}
 
           {selectedCard.card === "achievements" ? (
-            <div className="flex items-center justify-between gap-2 text-xs text-warm-grey">
-              <label htmlFor="param-show-unearned">Show Unearned Badges</label>
+            <div className="flex items-center justify-between gap-2 text-sm text-warm-grey">
+              <label htmlFor="param-show-unearned">Show unearned badges</label>
               <select
                 id="param-show-unearned"
                 name="show-unearned"
                 value={selectedCard.params.show_unearned ?? "1"}
                 onChange={(e) => updateParams(selectedCard.uid, { show_unearned: e.target.value })}
-                className="notebook-field w-auto px-2 py-1 text-xs"
+                className="notebook-field w-auto"
               >
-                <option value="1">Show Locked</option>
-                <option value="0">Unlocked Only</option>
+                <option value="1">Show locked</option>
+                <option value="0">Unlocked only</option>
               </select>
             </div>
           ) : null}
 
           {selectedCard.card === "repo" ? (
-            <div className="flex flex-col gap-1 text-xs text-warm-grey">
-              <label htmlFor="param-repo">Specific Repo Name</label>
+            <div className="flex flex-col gap-1 text-sm text-warm-grey">
+              <label htmlFor="param-repo">Specific repo name</label>
               <input
                 id="param-repo"
                 name="repo"
@@ -347,14 +405,14 @@ export const ControlPanel: React.FC = () => {
                 spellCheck={false}
                 value={selectedCard.params.repo ?? ""}
                 onChange={(e) => updateParams(selectedCard.uid, { repo: e.target.value })}
-                className="notebook-field px-2 py-1 font-mono text-xs"
+                className="notebook-field font-mono"
               />
             </div>
           ) : null}
 
           {selectedCard.card === "banner" ? (
-            <div className="flex flex-col gap-1 text-xs text-warm-grey">
-              <label htmlFor="param-tagline">Custom Tagline</label>
+            <div className="flex flex-col gap-1 text-sm text-warm-grey">
+              <label htmlFor="param-tagline">Custom tagline</label>
               <input
                 id="param-tagline"
                 name="tagline"
@@ -363,12 +421,12 @@ export const ControlPanel: React.FC = () => {
                 autoComplete="off"
                 value={selectedCard.params.tagline ?? ""}
                 onChange={(e) => updateParams(selectedCard.uid, { tagline: e.target.value })}
-                className="notebook-field px-2 py-1 text-xs"
+                className="notebook-field"
               />
             </div>
           ) : null}
         </div>
       ) : null}
-    </div>
+    </section>
   );
 };

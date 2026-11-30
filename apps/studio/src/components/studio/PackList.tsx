@@ -29,13 +29,16 @@ export const PackList: React.FC = () => {
   };
 
   return (
-    <div className="notebook-card flex flex-col gap-3 p-5">
+    <section aria-labelledby="pack-heading" className="flex flex-col gap-3 p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-charcoal">
-            Active Cards ({cards.length})
+          <h2
+            id="pack-heading"
+            className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-charcoal"
+          >
+            Active cards ({cards.length})
           </h2>
-          <p className="mt-0.5 font-display text-xs italic text-warm-grey">
+          <p className="mt-0.5 font-display text-sm italic text-warm-grey">
             Arrange and configure your flair stack.
           </p>
         </div>
@@ -44,10 +47,10 @@ export const PackList: React.FC = () => {
           defaultValue=""
           onChange={handleAdd}
           aria-label="Add a card to the pack"
-          className="notebook-field h-8 w-auto shrink-0 px-2.5 text-xs"
+          className="notebook-field h-11 w-auto shrink-0 text-sm"
         >
           <option value="" disabled>
-            + Add Card…
+            + Add card…
           </option>
           {CARD_IDS.map((id: CardId) => (
             <option key={id} value={id}>
@@ -63,7 +66,7 @@ export const PackList: React.FC = () => {
             <p className="font-display text-base italic text-warm-grey">
               No cards in this pack yet.
             </p>
-            <p className="mt-1 text-[11px] text-warm-grey">Select a card above to begin.</p>
+            <p className="mt-1 text-sm text-warm-grey">Select a card above to begin.</p>
           </div>
         ) : (
           cards.map((card, idx) => {
@@ -76,7 +79,7 @@ export const PackList: React.FC = () => {
                   aria-pressed={isSelected}
                   className="pack-item__select"
                 >
-                  <span className="truncate font-mono text-[11px] font-medium">
+                  <span className="truncate font-mono text-sm font-medium">
                     {idx + 1}. {card.card.toUpperCase()}
                   </span>
                 </button>
@@ -86,30 +89,30 @@ export const PackList: React.FC = () => {
                     type="button"
                     disabled={idx === 0}
                     onClick={() => moveCard(idx, idx - 1)}
-                    className="flex h-6 w-6 items-center justify-center rounded-full text-warm-grey transition-colors hover:text-charcoal disabled:opacity-30"
+                    className="notebook-btn notebook-btn--ghost notebook-btn--icon"
                     title="Move up"
                     aria-label={`Move ${card.card} up`}
                   >
-                    <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                    <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     disabled={idx === cards.length - 1}
                     onClick={() => moveCard(idx, idx + 1)}
-                    className="flex h-6 w-6 items-center justify-center rounded-full text-warm-grey transition-colors hover:text-charcoal disabled:opacity-30"
+                    className="notebook-btn notebook-btn--ghost notebook-btn--icon"
                     title="Move down"
                     aria-label={`Move ${card.card} down`}
                   >
-                    <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                    <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleRemove(card, idx)}
-                    className="flex h-6 w-6 items-center justify-center rounded-full text-warm-grey transition-colors hover:text-crimson"
+                    className="notebook-btn notebook-btn--ghost notebook-btn--icon hover:text-crimson"
                     title="Remove card"
                     aria-label={`Remove ${card.card}`}
                   >
-                    <Trash2 className="h-3 w-3" aria-hidden="true" />
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -117,6 +120,6 @@ export const PackList: React.FC = () => {
           })
         )}
       </div>
-    </div>
+    </section>
   );
 };

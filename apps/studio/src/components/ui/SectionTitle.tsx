@@ -42,7 +42,7 @@ export const SectionTitle: React.FC<SectionTitleProps> = ({
       </Heading>
       {description ? (
         <p
-          className={`notebook-lede mt-4 max-w-2xl text-[0.98rem] ${align === "center" ? "mx-auto" : ""} ${descriptionClassName}`.trim()}
+          className={`notebook-lede mt-4 max-w-2xl text-base ${align === "center" ? "mx-auto" : ""} ${descriptionClassName}`.trim()}
         >
           {description}
         </p>

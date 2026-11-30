@@ -15,7 +15,7 @@ export const ThemesPage: React.FC = () => {
           <SectionTitle
             as="h1"
             kicker="Gallery"
-            description="Curated and community-contributed themes with contrast ratios and custom heat ramps."
+            description="Six built-in palettes with measured contrast ratios and five-step heat ramps."
           >
             Theme Gallery
           </SectionTitle>
