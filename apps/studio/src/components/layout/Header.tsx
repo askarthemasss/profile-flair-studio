@@ -12,7 +12,7 @@ const navLinks = [
 ];
 
 const navLinkClass = (active: boolean) =>
-  `relative whitespace-nowrap rounded-full px-3 py-1.5 font-sans text-[10px] font-medium uppercase tracking-[0.14em] transition-colors ${
+  `relative inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 font-sans text-xs font-medium uppercase tracking-[0.12em] transition-colors ${
     active ? "text-terracotta-ink" : "text-warm-grey hover:text-charcoal"
   }`;
 
@@ -22,16 +22,17 @@ export const Header: React.FC = () => {
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[var(--card-border)] bg-[var(--badge-bg)] backdrop-blur-sm">
+    <header className="sticky top-0 z-40 w-full border-b border-[var(--card-border)] bg-[var(--header-bg)] backdrop-blur-sm">
       <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
         <div className="flex items-center gap-5">
-          <Link to="/" className="group flex items-center gap-2.5">
+          <Link
+            to="/"
+            className="group flex min-h-11 items-center gap-2.5"
+            aria-label={`${BRAND.name} home`}
+          >
             <SigilMark className="h-7 w-7 shrink-0 text-charcoal transition-transform duration-300 group-hover:-rotate-3" />
             <span className="font-display text-lg tracking-[0.18em] text-charcoal">
               {BRAND.name}
-            </span>
-            <span className="notebook-chip notebook-chip--status hidden px-2 py-0.5 text-[9px] text-warm-grey sm:inline-flex">
-              v1.0
             </span>
           </Link>
 
@@ -64,7 +65,7 @@ export const Header: React.FC = () => {
             href="https://github.com/askarthemasss/profile-flair-studio"
             target="_blank"
             rel="noreferrer"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--card-border)] text-warm-grey transition-colors hover:border-[var(--card-border-hover)] hover:text-charcoal"
+            className="notebook-btn notebook-btn--secondary notebook-btn--icon text-warm-grey hover:text-charcoal"
             aria-label="GitHub repository"
           >
             <Github className="h-4 w-4" aria-hidden="true" />

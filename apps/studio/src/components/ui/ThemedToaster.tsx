@@ -11,13 +11,13 @@ export const ThemedToaster: React.FC = () => {
       theme={theme}
       toastOptions={{
         style: {
-          background: "var(--card-glass-hover)",
+          background: "var(--card-bg-hover)",
           color: "var(--charcoal)",
           border: "1px solid var(--card-border)",
           borderRadius: "var(--r-lg)",
           boxShadow: "var(--card-shadow)",
           fontFamily: "var(--font-sans)",
-          fontSize: "0.78rem",
+          fontSize: "0.875rem",
         },
       }}
     />

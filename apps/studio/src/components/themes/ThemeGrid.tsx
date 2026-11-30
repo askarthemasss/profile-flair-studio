@@ -3,13 +3,12 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useThemes } from "../../hooks/useThemes.js";
 import { useStudioStore } from "../../store/studio-store.js";
 import { ThemeCard } from "./ThemeCard.js";
-import { Reveal } from "../ui/Reveal.js";
 import { Search } from "lucide-react";
 
 type ModeFilter = "all" | "dark" | "light";
 
 export const ThemeGrid: React.FC = () => {
-  const { themes } = useThemes();
+  const { themes, isLoading } = useThemes();
   const { setTheme } = useStudioStore();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -65,11 +64,15 @@ export const ThemeGrid: React.FC = () => {
             aria-label="Search themes"
             autoComplete="off"
             spellCheck={false}
-            className="notebook-field pl-9 text-xs"
+            className="notebook-field pl-9"
           />
         </div>
 
-        <div className="segmented self-start sm:self-auto">
+        <div
+          role="group"
+          aria-label="Filter by theme mode"
+          className="segmented self-start sm:self-auto"
+        >
           {(["all", "dark", "light"] as const).map((m) => (
             <button
               key={m}
@@ -88,20 +91,25 @@ export const ThemeGrid: React.FC = () => {
 
       <h2 className="sr-only">Theme results</h2>
 
-      <p className="-mt-3 text-xs text-warm-grey" role="status" aria-live="polite">
+      <p className="-mt-3 text-sm text-warm-grey" role="status" aria-live="polite">
         {filtered.length} {filtered.length === 1 ? "theme" : "themes"}
         {query ? ` matching “${query}”` : ""}
         {filter !== "all" ? ` in ${filter} mode` : ""}
       </p>
 
-      {filtered.length === 0 ? (
+      {isLoading ? (
+        <div className="notebook-card p-10 text-center">
+          <p className="font-display text-xl font-light tracking-[0.03em] text-charcoal">
+            Loading themes…
+          </p>
+          <p className="notebook-body mt-1">Reading the built-in palettes.</p>
+        </div>
+      ) : filtered.length === 0 ? (
         <div className="notebook-card p-10 text-center">
           <p className="font-display text-xl font-light tracking-[0.03em] text-charcoal">
             No themes match{query ? ` “${query}”` : " this filter"}
           </p>
-          <p className="mt-1 text-xs text-warm-grey">
-            Try another search, or clear the mode filter.
-          </p>
+          <p className="notebook-body mt-1">Try another search, or clear the mode filter.</p>
           <button
             type="button"
             onClick={clearFilters}
@@ -112,10 +120,8 @@ export const ThemeGrid: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((theme, index) => (
-            <Reveal key={theme.id} delay={Math.min(index, 6) * 60}>
-              <ThemeCard theme={theme} onApply={handleApply} />
-            </Reveal>
+          {filtered.map((theme) => (
+            <ThemeCard key={theme.id} theme={theme} onApply={handleApply} />
           ))}
         </div>
       )}
