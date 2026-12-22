@@ -38,7 +38,8 @@ _The landing page and the studio. The studio starts with sample data until you p
 | `activity`     | Recent contribution activity graph                                              |
 | `achievements` | Tiered milestones across consistency, volume, collaboration, and impact         |
 | `repo`         | Repository card with description, stars, forks, and language                    |
-| `banner`       | Wide profile banner with avatar and optional tagline                            |
+| `pinned-ledger` | Top repositories as a ledger: language, stars, forks, updated |
+| `banner` |       | Wide profile banner with avatar and optional tagline                            |
 
 Built-in themes: `obsidian`, `monolith`, `verdigris`, `paper`, `tidepool`, and `sandstone`.
 

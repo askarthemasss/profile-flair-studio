@@ -20,6 +20,7 @@ export type CardId =
   | "activity"
   | "achievements"
   | "repo"
+  | "pinned-ledger"
   | "banner";
 
 export const CARD_IDS: CardId[] = [
@@ -31,6 +32,7 @@ export const CARD_IDS: CardId[] = [
   "activity",
   "achievements",
   "repo",
+  "pinned-ledger",
   "banner",
 ];
 
@@ -43,6 +45,7 @@ export const CardIdSchema = z.enum([
   "activity",
   "achievements",
   "repo",
+  "pinned-ledger",
   "banner",
 ]);
 
