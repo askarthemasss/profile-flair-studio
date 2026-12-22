@@ -61,7 +61,7 @@ export const DocsPage: React.FC = () => {
             />
             <p className="text-sm leading-relaxed text-soft-black">
               This build has no render Worker configured. The URLs below use the placeholder host{" "}
-              <code className="notebook-inline-code break-all">{renderOrigin()}</code> and will not return
+              <code className="notebook-inline-code">{renderOrigin()}</code> and will not return
               images or JSON. Set <code className="notebook-inline-code">VITE_RENDER_API_URL</code>{" "}
               to your deployment before using them.
             </p>
@@ -94,13 +94,6 @@ export const DocsPage: React.FC = () => {
                   banner
                 </span>
                 .
-              </p>
-              <p className="notebook-body mt-2">
-                Card URLs always return an SVG with HTTP 200, even for an unknown kind, invalid
-                parameters, or a nonexistent user, so a bad embed shows an explanatory error card
-                instead of a broken image. Check the{" "}
-                <code className="notebook-inline-code">X-Sigil-Error</code> response header to tell
-                failures apart programmatically.
               </p>
             </div>
           </section>
@@ -265,12 +258,6 @@ export const DocsPage: React.FC = () => {
 
             <CodeBlock code={curlExample} label="curl example" />
 
-            <p className="notebook-body max-w-2xl">
-              Snapshot caching has two layers: the Worker treats a snapshot as fresh for 4 hours
-              before revalidating against GitHub, while the JSON response carries a 30 minute HTTP{" "}
-              <code className="notebook-inline-code">max-age</code> so browsers re-check sooner.
-              Rendered cards carry a 5 minute shared-cache lifetime.
-            </p>
             <p className="notebook-body max-w-2xl">
               The snapshot body is versioned by its{" "}
               <code className="notebook-inline-code">schema</code> field. If a field is renamed or
