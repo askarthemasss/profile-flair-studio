@@ -8,7 +8,7 @@ A lean task list, not a changelog. Update it when work lands or priorities chang
 - **Light and dark modes** — flash-free prepaint theme script, `data-theme`, `localStorage` persistence, system-preference fallback, and a sun/moon toggle.
 - **Studio pages** — landing, live studio, theme gallery, and docs.
 - **Community theme intake** — the gallery links to the GitHub theme submission issue template; accepted themes live under `themes/community/` and pass WCAG validation in CI.
-- **`packages/core`** — brand constants, WCAG color helpers, theme schema/resolver, twelve card renderers, stats, GitHub queries, and snapshot normalizer.
+- **`packages/core`** — brand constants, WCAG color helpers, theme schema/resolver, thirteen card renderers, stats, GitHub queries, and snapshot normalizer.
 - **Edge render API** — `/c/:kind/:user`, `/snapshot/:user`, `/themes`, and `/health`, with `/v1` aliases, `X-Sigil-Api-Version`, and CORS headers.
 - **Stateless caching** — no database; normalized snapshots live in the Cloudflare Cache API plus an in-isolate memory layer, with 4-hour freshness and stale-while-revalidate.
 - **Per-card parameters** — schemas wired into the render route and the studio previews, so defaults, numeric coercion, and `hide` lists behave the same in both places.

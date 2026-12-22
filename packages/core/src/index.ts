@@ -32,6 +32,7 @@ export { renderSkyline } from "./cards/skyline.js";
 export { renderActivity } from "./cards/activity.js";
 export { renderAchievements } from "./cards/achievements.js";
 export { renderRepo } from "./cards/repo.js";
+export { renderRhythmDial } from "./cards/rhythm-dial.js";
 export { renderPinnedLedger } from "./cards/pinned-ledger.js";
 export { renderAlmanac } from "./cards/almanac.js";
 export { renderConstellation } from "./cards/constellation.js";
@@ -46,6 +47,7 @@ import { renderSkyline } from "./cards/skyline.js";
 import { renderActivity } from "./cards/activity.js";
 import { renderAchievements } from "./cards/achievements.js";
 import { renderRepo } from "./cards/repo.js";
+import { renderRhythmDial } from "./cards/rhythm-dial.js";
 import { renderPinnedLedger } from "./cards/pinned-ledger.js";
 import { renderAlmanac } from "./cards/almanac.js";
 import { renderConstellation } from "./cards/constellation.js";
@@ -60,6 +62,7 @@ export const CARD_RENDERERS: Record<CardId, CardRenderer<any>> = {
   activity: renderActivity,
   achievements: renderAchievements,
   repo: renderRepo,
+  "rhythm-dial": renderRhythmDial,
   "pinned-ledger": renderPinnedLedger,
   almanac: renderAlmanac,
   constellation: renderConstellation,

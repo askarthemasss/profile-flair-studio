@@ -65,7 +65,7 @@ export const LandingPage: React.FC = () => {
               </h1>
 
               <p className="hero-anim hero-anim--3 notebook-lede max-w-xl">
-                Twelve cards for your profile — activity skylines, streak trackers, language
+                Thirteen cards for your profile — activity skylines, streak trackers, language
                 ledgers, and achievement matrices. Rendered as SVG, with no screenshots or
                 rasterization.
               </p>

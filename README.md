@@ -1,8 +1,8 @@
 # Sigil
 
-**Your developer sigil. Twelve living cards for your GitHub profile, one line to install.**
+**Your developer sigil. Thirteen living cards for your GitHub profile, one line to install.**
 
-Sigil is an open-source (MIT) studio and edge API that turns a GitHub username into twelve animated SVG cards: stats and rank, contribution streak, language mix, contribution heatmap, isometric skyline, activity graph, achievements, repository card, profile banner, constellation, almanac, and pinned ledger. Design a pack in the studio, pick a theme, and copy the Markdown into your profile README.
+Sigil is an open-source (MIT) studio and edge API that turns a GitHub username into thirteen animated SVG cards: stats and rank, contribution streak, language mix, contribution heatmap, isometric skyline, activity graph, achievements, repository card, profile banner, constellation, almanac, pinned ledger, and rhythm dial. Design a pack in the studio, pick a theme, and copy the Markdown into your profile README.
 
 [![CI](https://github.com/askarthemasss/profile-flair-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/askarthemasss/profile-flair-studio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -12,7 +12,7 @@ Sigil is an open-source (MIT) studio and edge API that turns a GitHub username i
 
 ## Why Sigil
 
-- **Twelve cards, one design language.** Every card shares the same spacing, typography, and palette rules, so a pack looks intentional instead of assembled from five different tools.
+- **Thirteen cards, one design language.** Every card shares the same spacing, typography, and palette rules, so a pack looks intentional instead of assembled from five different tools.
 - **Themes are first-class.** Six built-in themes ship with WCAG AA-validated text and accent contrast, and every card supports custom color overrides. Community theme JSON is accepted through `themes/community/`.
 - **Stateless by design.** The render Worker has no database and stores no user tokens. GitHub responses are normalized in memory and cached at the edge with stale-while-revalidate.
 - **A real fallback.** The studio can fetch public GitHub data without a server, and the GitHub Action can commit static SVGs to your own repository so your profile survives an outage.
@@ -38,6 +38,8 @@ _The landing page and the studio. The studio starts with sample data until you p
 | `activity`     | Recent contribution activity graph                                              |
 | `achievements` | Tiered milestones across consistency, volume, collaboration, and impact         |
 | `repo`         | Repository card with description, stars, forks, and language                    |
+| `rhythm-dial` | Weekday contribution radar with peak day and weekend share |
+| `banner`       | Wide profile banner with avatar and optional tagline                            |
 | `pinned-ledger` | Top repositories as a ledger: language, stars, forks, updated |
 | `banner`       | Wide profile banner with avatar and optional tagline                            |
 | `almanac` | Year in review: monthly bars, busiest month/day, streak, top language |
@@ -111,7 +113,7 @@ The studio uses the same core package for previews, so the card you see locally 
 │   ├── studio/              React SPA: landing, studio, themes, docs
 │   └── render/              Hono + Cloudflare Worker render API
 ├── packages/
-│   ├── core/                Types, schemas, themes, stats, GitHub queries, twelve SVG renderers
+│   ├── core/                Types, schemas, themes, stats, GitHub queries, thirteen SVG renderers
 │   └── action/              GitHub Action that writes static SVG cards
 ├── themes/
 │   └── community/           Community theme submissions
@@ -191,7 +193,7 @@ cp apps/render/.dev.vars.example apps/render/.dev.vars
 | `pnpm test`                         | Run the core Vitest suite                                                |
 | `pnpm format`                       | Format the repository with Prettier                                      |
 | `pnpm validate:themes`              | Validate theme JSON and WCAG AA text/accent contrast                     |
-| `pnpm check:svg`                    | Render all twelve cards, check for `NaN`, and enforce the 45 KB SVG budget |
+| `pnpm check:svg`                    | Render all thirteen cards, check for `NaN`, and enforce the 45 KB SVG budget |
 | `pnpm browser:install`              | Install the Chromium build used by the browser review                    |
 | `pnpm browser:review`               | Open the repository-local Playwright CLI for a browser review            |
 | `pnpm --filter @sigil/render dev`   | Run the render Worker locally with Wrangler                              |
@@ -239,7 +241,7 @@ For the full walkthrough — Cloudflare API token scopes, first-deploy caveats, 
 
 ### GitHub Action
 
-The Action renders the same twelve cards with the user's own token and commits static SVGs, so the profile keeps working without the hosted API. See [`packages/action/README.md`](packages/action/README.md) for the workflow snippet and inputs.
+The Action renders the same thirteen cards with the user's own token and commits static SVGs, so the profile keeps working without the hosted API. See [`packages/action/README.md`](packages/action/README.md) for the workflow snippet and inputs.
 
 ## Current status
 
