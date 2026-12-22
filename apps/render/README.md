@@ -9,6 +9,8 @@ Edge API that renders SVG cards and serves normalized snapshots.
 
 Every route is also available under `/v1`. See `apps/studio/src/pages/docs.tsx` for the public docs.
 
+Card routes (`/c/:kind/:user` and `/v1/c/:kind/:user`) always return an SVG with HTTP 200, including for an unknown kind, invalid query parameters, a malformed or nonexistent username, and a transient GitHub failure. Embeds live in `<img>` tags, where a 400 JSON body or a 404 renders as a broken image; the error SVG says what went wrong instead. Programmatic callers can distinguish failures via the `X-Sigil-Error` response header (`UNKNOWN_KIND`, `BAD_PARAMS`, `NOT_FOUND`, or `UPSTREAM`). Error cards are served `no-store`, and upstream failures also carry `Retry-After: 60`. The JSON routes keep conventional status codes (404 for a missing user, 503 for upstream failures).
+
 There is no database. GitHub responses are normalized in memory and cached in the per-colo Cloudflare Cache API for 4 hours, with stale-while-revalidate: an expired entry is served immediately and refreshed in the background.
 
 ## Local development
@@ -71,7 +73,14 @@ pnpm exec wrangler secret put GITHUB_TOKEN
 
 Use a read-only token: a classic PAT with **no scopes**, or a fine-grained token with **public-repository read** access. The Worker only performs GraphQL reads, so no write scopes are needed. It may be a comma-separated pool; the Worker round-robins across it. The secret is live immediately (the command creates a new version).
 
-Check it with `curl https://sigil-render.<your-subdomain>.workers.dev/health`, then try a card.
+Check it with `curl https://sigil-render.<your-subdomain>.workers.dev/health`, then try a card. Also verify the error contract returns an SVG, not JSON or a 404:
+
+```bash
+curl -i https://sigil-render.<your-subdomain>.workers.dev/c/nope/torvalds
+# HTTP 200, Content-Type: image/svg+xml, X-Sigil-Error: UNKNOWN_KIND
+curl -i "https://sigil-render.<your-subdomain>.workers.dev/c/overview/torvalds?radius=99"
+# HTTP 200, X-Sigil-Error: BAD_PARAMS
+```
 
 ### 4. Point the studio at it
 
@@ -95,8 +104,12 @@ A custom domain also unlocks the shared Cache API layer described below. `worker
 | ----------------------- | ---------------------------------- | -------------------------------------- |
 | Normalized snapshot     | Cloudflare Cache API               | 4 hours fresh, 7 days retained         |
 | Normalized snapshot     | In-isolate memory, max 500 entries | 7 days                                 |
-| Rendered SVG            | Cloudflare Cache API               | 5 min (`stale-while-revalidate=86400`) |
+| Snapshot HTTP response  | Browser / shared HTTP caches       | 30 min (`max-age=1800`, `stale-while-revalidate=86400`) |
+| Rendered SVG            | Cloudflare Cache API               | 5 min (`s-maxage=300`, `stale-while-revalidate=86400`) |
 | Stale snapshot response | Not cached                         | `no-store`                             |
+| Error card              | Not cached                         | `no-store`                             |
+
+The 30 minute and 4 hour numbers describe different layers, not a contradiction: the Worker treats a snapshot as fresh for 4 hours before revalidating against GitHub, while the snapshot JSON response itself carries a 30 minute HTTP `max-age` so browsers and shared caches re-check sooner than the Worker's own freshness window.
 
 Snapshots go to both layers on every write, and reads fall back to memory when the Cache API misses or is unavailable. Refreshes are deduped per login within an isolate, and the stale copy is served immediately while the refresh runs in `waitUntil`.
 

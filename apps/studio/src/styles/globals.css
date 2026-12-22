@@ -480,6 +480,7 @@
   }
 
   .notebook-inline-code {
+    overflow-wrap: anywhere;
     border: 1px solid var(--card-border);
     border-radius: var(--r-sm);
     background: var(--card-item-bg);

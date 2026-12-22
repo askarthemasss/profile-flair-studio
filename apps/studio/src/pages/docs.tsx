@@ -229,7 +229,7 @@ export const DocsPage: React.FC = () => {
                       GET /v1/snapshot/:username
                     </td>
                     <td>Full normalized snapshot</td>
-                    <td>30 min</td>
+                    <td>30 min HTTP, 4 h fresh</td>
                   </tr>
                   <tr>
                     <td className="whitespace-nowrap font-mono text-terracotta-ink">

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
-import { cardRoute, type RenderEnv } from "./routes/card.js";
+import { cardRoute, errorCard, type RenderEnv } from "./routes/card.js";
 import { snapshotRoute } from "./routes/snapshot.js";
 import { themesRoute } from "./routes/themes.js";
 import { healthRoute } from "./routes/health.js";
@@ -19,6 +19,7 @@ app.use(
       "X-Sigil-Theme",
       "X-Sigil-Mode",
       "X-Sigil-Stale",
+      "X-Sigil-Error",
       "Retry-After",
     ],
   }),
@@ -41,8 +42,17 @@ app.route("/v1", snapshotRoute);
 app.route("/v1", themesRoute);
 app.route("/v1", healthRoute);
 
-// 404 handler
+// 404 handler. Card-shaped paths (missing kind or username, extra segments)
+// still get the embed-safe SVG error card; everything else is JSON.
 app.notFound((c) => {
+  const { pathname } = new URL(c.req.url);
+  if (/^\/(v1\/)?c(\/|$)/.test(pathname)) {
+    return errorCard(
+      "BAD_PARAMS",
+      "Invalid card URL",
+      "Use /c/:kind/:username, e.g. /c/overview/torvalds.",
+    );
+  }
   return c.json(
     {
       error: "Endpoint not found",

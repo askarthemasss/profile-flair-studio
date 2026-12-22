@@ -4,5 +4,10 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm --filter @sigil/studio build",
   "outputDirectory": "apps/studio/dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/((?!c/|v1/|snapshot/|health$).*)",
+      "destination": "/index.html"
+    }
+  ]
 }

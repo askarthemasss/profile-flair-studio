@@ -61,7 +61,7 @@ pnpm dev
 | ------------------- | ---------------------------------------------------------------------------- |
 | `apps/studio`       | React SPA: landing, studio, themes, docs, theme toggle                       |
 | `apps/render`       | Hono + Cloudflare Worker API: cards, snapshots, themes, health, edge cache   |
-| `packages/core`     | Shared types, Zod schemas, themes, stats, GitHub queries, nine SVG renderers |
+| `packages/core`     | Shared types, Zod schemas, themes, stats, GitHub queries, ten SVG renderers |
 | `packages/action`   | GitHub Action that writes static SVG cards                                   |
 | `themes/community`  | Community theme JSON files                                                   |
 | `scripts`           | Theme validation and SVG size-budget checks                                  |
