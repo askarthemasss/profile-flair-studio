@@ -52,7 +52,7 @@ Then reference the files from your profile README:
 | `username` | yes | — |
 | `theme` | no | `obsidian` |
 | `output-dir` | no | `.sigil` |
-| `cards` | no | all eleven kinds |
+| `cards` | no | all twelve kinds |
 
 `cards` accepts a comma-separated list of: `overview`, `streak`, `languages`, `heatmap`, `skyline`, `activity`, `achievements`, `repo`, `banner`.
 
