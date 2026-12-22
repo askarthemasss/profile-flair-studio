@@ -65,6 +65,11 @@ export const BannerParamsSchema = CommonParamsSchema.extend({
   tagline: z.string().max(120).optional(),
 });
 
+export const ConstellationParamsSchema = CommonParamsSchema.extend({
+  repos_count: z.coerce.number().int().min(3).max(12).default(8),
+  show_labels: z.enum(["0", "1"]).default("1"),
+});
+
 /**
  * Schema for each card kind. The render route validates with the matching
  * schema so defaults, numeric coercion, and list transforms actually apply.
@@ -78,6 +83,7 @@ export const CARD_PARAM_SCHEMAS = {
   activity: ActivityParamsSchema,
   achievements: AchievementsParamsSchema,
   repo: RepoParamsSchema,
+  constellation: ConstellationParamsSchema,
   banner: BannerParamsSchema,
 } as const satisfies Record<CardId, z.ZodTypeAny>;
 
@@ -90,3 +96,4 @@ export type ActivityParams = z.infer<typeof ActivityParamsSchema>;
 export type AchievementsParams = z.infer<typeof AchievementsParamsSchema>;
 export type RepoParams = z.infer<typeof RepoParamsSchema>;
 export type BannerParams = z.infer<typeof BannerParamsSchema>;
+export type ConstellationParams = z.infer<typeof ConstellationParamsSchema>;
