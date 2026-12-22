@@ -8,7 +8,7 @@ Sigil is an open-source (MIT) studio and edge API that turns a GitHub username i
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-> **Current status:** the studio is live at [profile-flair-studio.vercel.app](https://profile-flair-studio.vercel.app). The render Worker is implemented and typechecked, but it is not deployed in the hosted setup yet. Without `VITE_RENDER_API_URL`, the hosted studio fetches public GitHub data directly in the browser and falls back to sample data until you press **Load**. See [Current status](#current-status) for the exact working state.
+> **Current status:** the studio is live at [sigil-profile.vercel.app](https://sigil-profile.vercel.app). The render Worker is implemented and typechecked, but it is not deployed in the hosted setup yet. Without `VITE_RENDER_API_URL`, the hosted studio fetches public GitHub data directly in the browser and falls back to sample data until you press **Load**. See [Current status](#current-status) for the exact working state.
 
 ## Why Sigil
 
