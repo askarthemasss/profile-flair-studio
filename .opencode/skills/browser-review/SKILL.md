@@ -169,7 +169,7 @@ Include the screenshot filename for visual findings. End with a verdict:
 ## Guardrails
 
 - Do not review the hosted production site as a substitute for local changes.
-  Use `https://profile-flair-studio.vercel.app` only to confirm a deploy.
+  Use `https://sigil-profile.vercel.app` only to confirm a deploy.
 - Do not commit `.playwright-cli/` screenshots, traces, or videos. Attach them to
   a PR only when they are useful evidence.
 - Do not use the browser to test features that are not wired up. The hosted
