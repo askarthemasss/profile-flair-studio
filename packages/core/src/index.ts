@@ -33,6 +33,7 @@ export { renderActivity } from "./cards/activity.js";
 export { renderAchievements } from "./cards/achievements.js";
 export { renderRepo } from "./cards/repo.js";
 export { renderAlmanac } from "./cards/almanac.js";
+export { renderConstellation } from "./cards/constellation.js";
 export { renderBanner } from "./cards/banner.js";
 
 import type { CardId, CardRenderer } from "./types.js";
@@ -45,6 +46,7 @@ import { renderActivity } from "./cards/activity.js";
 import { renderAchievements } from "./cards/achievements.js";
 import { renderRepo } from "./cards/repo.js";
 import { renderAlmanac } from "./cards/almanac.js";
+import { renderConstellation } from "./cards/constellation.js";
 import { renderBanner } from "./cards/banner.js";
 
 export const CARD_RENDERERS: Record<CardId, CardRenderer<any>> = {
@@ -57,5 +59,6 @@ export const CARD_RENDERERS: Record<CardId, CardRenderer<any>> = {
   achievements: renderAchievements,
   repo: renderRepo,
   almanac: renderAlmanac,
+  constellation: renderConstellation,
   banner: renderBanner,
 };
