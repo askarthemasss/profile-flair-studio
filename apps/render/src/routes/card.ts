@@ -3,6 +3,7 @@ import {
   CARD_IDS,
   CARD_PARAM_SCHEMAS,
   CARD_RENDERERS,
+  escapeXml,
   resolveTheme,
   type CardId,
   type Theme,
@@ -19,18 +20,34 @@ export interface RenderEnv {
 
 export const cardRoute = new Hono<{ Bindings: RenderEnv }>();
 
-function errorCard(
+export type CardErrorCode = "UNKNOWN_KIND" | "BAD_PARAMS" | "NOT_FOUND" | "UPSTREAM";
+
+/**
+ * Embed-safe error card.
+ *
+ * Card URLs live in README <img> tags, where a 400 JSON body or a 404 shows
+ * up as a broken image with no explanation. Every card-route failure
+ * therefore returns HTTP 200 with an SVG that says what went wrong, plus an
+ * `X-Sigil-Error` header so programmatic callers can still tell failures
+ * apart. `no-store` keeps a fixed embed from serving a cached error.
+ */
+export function errorCard(
+  code: CardErrorCode,
   message: string,
-  status: number,
+  detail?: string,
   headers: Record<string, string> = {},
 ): Response {
+  const detailLine = detail
+    ? `<text x="20" y="56" fill="#a8a29e" font-family="monospace" font-size="10">${escapeXml(detail.slice(0, 64))}</text>`
+    : "";
   return new Response(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="80"><rect width="100%" height="100%" fill="#121115"/><text x="20" y="45" fill="#f87171" font-family="monospace" font-size="12">${message}</text></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="80" role="img" aria-label="${escapeXml(message)}"><rect width="100%" height="100%" fill="#121115"/><text x="20" y="34" fill="#f87171" font-family="monospace" font-size="12">${escapeXml(message)}</text>${detailLine}</svg>`,
     {
-      status,
+      status: 200,
       headers: {
-        "Content-Type": "image/svg+xml",
+        "Content-Type": "image/svg+xml; charset=utf-8",
         "Cache-Control": "no-store",
+        "X-Sigil-Error": code,
         ...headers,
       },
     },
@@ -42,11 +59,17 @@ cardRoute.get("/c/:kind/:username", async (c) => {
   const username = c.req.param("username");
 
   if (!CARD_IDS.includes(kindParam)) {
-    return c.json({ error: "Unknown card kind", valid: CARD_IDS }, 400);
+    return errorCard(
+      "UNKNOWN_KIND",
+      "Unknown card kind",
+      `Valid kinds: ${CARD_IDS.join(", ")}`,
+    );
   }
 
   // Parse query params with the schema for this card kind, so defaults and
-  // coercions (weeks, cols, hide lists) apply before rendering.
+  // coercions (weeks, cols, hide lists) apply before rendering. The schema
+  // also validates the username shape, so a malformed handle lands here
+  // instead of reaching GitHub.
   const searchParams = Object.fromEntries(new URL(c.req.url).searchParams);
   const parsedParams = CARD_PARAM_SCHEMAS[kindParam].safeParse({
     user: username,
@@ -54,7 +77,13 @@ cardRoute.get("/c/:kind/:username", async (c) => {
   });
 
   if (!parsedParams.success) {
-    return c.json({ error: "Invalid query params", issues: parsedParams.error.issues }, 400);
+    const issue = parsedParams.error.issues[0];
+    const where = issue?.path.join(".") || "params";
+    return errorCard(
+      "BAD_PARAMS",
+      "Invalid card parameters",
+      issue ? `${where}: ${issue.message}` : "Check the embed URL query string.",
+    );
   }
 
   // --- Check the colo-local Cloudflare Cache API ---
@@ -87,13 +116,15 @@ cardRoute.get("/c/:kind/:username", async (c) => {
   }
 
   if (error === "NOT_FOUND") {
-    return errorCard("User not found on GitHub", 404);
+    return errorCard("NOT_FOUND", "User not found on GitHub", `No GitHub user named ${username}.`);
   }
 
   // Missing snapshot without a NOT_FOUND answer means GitHub was unreachable or
   // out of quota. Report it as transient instead of pretending the user is gone.
   if (error === "UPSTREAM" || !snapshot) {
-    return errorCard("GitHub is temporarily unavailable", 503, { "Retry-After": "60" });
+    return errorCard("UPSTREAM", "GitHub is temporarily unavailable", "Try again shortly.", {
+      "Retry-After": "60",
+    });
   }
 
   // --- Resolve Theme with Hex Overrides ---

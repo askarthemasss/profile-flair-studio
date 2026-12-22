@@ -3,11 +3,22 @@ main = "src/index.ts"
 compatibility_date = "2024-09-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Default deployment target: https://sigil-render.<your-subdomain>.workers.dev
+# To serve from a domain you own instead (which also enables the shared
+# Cloudflare Cache API layer), uncomment and set your hostname:
+# routes = [{ pattern = "cards.example.com", custom_domain = true }]
+workers_dev = true
+
 [vars]
 ENVIRONMENT = "production"
 
-# Secrets (set via `wrangler secret put`):
-#   GITHUB_TOKEN — GitHub token(s) for API calls (comma-separated pool)
+# Secrets (set via `wrangler secret put`, never committed; see README.md):
+#   GITHUB_TOKEN       — GitHub token for GraphQL reads (required)
+#   GITHUB_TOKEN_POOL  — optional comma-separated pool, takes precedence
+#
+# After deploying, set VITE_RENDER_API_URL in the studio's Vercel project to
+# this Worker's origin and redeploy the studio, so embed snippets point at
+# the real host instead of the placeholder.
 #
 # There is no database. Snapshots are cached in the per-colo Cloudflare Cache
 # API and refreshed on demand by stale-while-revalidate.

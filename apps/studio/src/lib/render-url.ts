@@ -13,8 +13,3 @@ const PLACEHOLDER_ORIGIN = "https://sigil-render.example.workers.dev";
 export function renderOrigin(): string {
   return ENV.HAS_RENDER_API ? ENV.RENDER_API_URL : PLACEHOLDER_ORIGIN;
 }
-
-/** Same origin without the scheme, for compact labels. */
-export function renderHost(): string {
-  return renderOrigin().replace(/^https?:\/\//, "");
-}
