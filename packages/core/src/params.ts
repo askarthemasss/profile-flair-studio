@@ -65,6 +65,10 @@ export const BannerParamsSchema = CommonParamsSchema.extend({
   tagline: z.string().max(120).optional(),
 });
 
+export const RhythmDialParamsSchema = CommonParamsSchema.extend({
+  show_values: z.enum(["0", "1"]).default("1"),
+});
+
 export const PinnedLedgerParamsSchema = CommonParamsSchema.extend({
   repos_count: z.coerce.number().int().min(1).max(8).default(5),
 });
@@ -91,6 +95,7 @@ export const CARD_PARAM_SCHEMAS = {
   activity: ActivityParamsSchema,
   achievements: AchievementsParamsSchema,
   repo: RepoParamsSchema,
+  "rhythm-dial": RhythmDialParamsSchema,
   "pinned-ledger": PinnedLedgerParamsSchema,
   almanac: AlmanacParamsSchema,
   constellation: ConstellationParamsSchema,
@@ -106,6 +111,7 @@ export type ActivityParams = z.infer<typeof ActivityParamsSchema>;
 export type AchievementsParams = z.infer<typeof AchievementsParamsSchema>;
 export type RepoParams = z.infer<typeof RepoParamsSchema>;
 export type BannerParams = z.infer<typeof BannerParamsSchema>;
+export type RhythmDialParams = z.infer<typeof RhythmDialParamsSchema>;
 export type PinnedLedgerParams = z.infer<typeof PinnedLedgerParamsSchema>;
 export type AlmanacParams = z.infer<typeof AlmanacParamsSchema>;
 export type ConstellationParams = z.infer<typeof ConstellationParamsSchema>;

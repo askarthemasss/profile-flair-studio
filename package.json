@@ -1,6 +1,6 @@
 {
   "name": "sigil-monorepo",
-  "description": "Sigil — twelve living SVG cards for your GitHub profile: studio, edge render API and GitHub Action.",
+  "description": "Sigil — thirteen living SVG cards for your GitHub profile: studio, edge render API and GitHub Action.",
   "private": true,
   "type": "module",
   "engines": {
