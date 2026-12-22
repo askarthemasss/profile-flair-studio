@@ -65,6 +65,10 @@ export const BannerParamsSchema = CommonParamsSchema.extend({
   tagline: z.string().max(120).optional(),
 });
 
+export const PinnedLedgerParamsSchema = CommonParamsSchema.extend({
+  repos_count: z.coerce.number().int().min(1).max(8).default(5),
+});
+
 export const AlmanacParamsSchema = CommonParamsSchema.extend({
   year: z.coerce.number().int().min(2008).optional(),
 });
@@ -87,6 +91,7 @@ export const CARD_PARAM_SCHEMAS = {
   activity: ActivityParamsSchema,
   achievements: AchievementsParamsSchema,
   repo: RepoParamsSchema,
+  "pinned-ledger": PinnedLedgerParamsSchema,
   almanac: AlmanacParamsSchema,
   constellation: ConstellationParamsSchema,
   banner: BannerParamsSchema,
@@ -101,5 +106,6 @@ export type ActivityParams = z.infer<typeof ActivityParamsSchema>;
 export type AchievementsParams = z.infer<typeof AchievementsParamsSchema>;
 export type RepoParams = z.infer<typeof RepoParamsSchema>;
 export type BannerParams = z.infer<typeof BannerParamsSchema>;
+export type PinnedLedgerParams = z.infer<typeof PinnedLedgerParamsSchema>;
 export type AlmanacParams = z.infer<typeof AlmanacParamsSchema>;
 export type ConstellationParams = z.infer<typeof ConstellationParamsSchema>;
