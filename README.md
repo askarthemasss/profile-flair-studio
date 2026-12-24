@@ -46,6 +46,10 @@ _The landing page and the studio. The studio starts with sample data until you p
 | `constellation` | Top repositories as stars sized by stars, coloured by language |
 | `banner`       | Wide profile banner with avatar and optional tagline                            |
 
+Language parameters: `layout=bar|donut|compact`, `size_weight` and `count_weight` (relative weights between 0 and 1; at least one must be positive). Shares mix byte proportions and repository-count proportions, then rank and normalize the displayed languages. The GraphQL Worker and Action count repositories containing each language among the first 100 owned non-fork repositories and their top 10 language entries. The anonymous Studio fallback only knows each repository’s primary language, not its byte totals; the card labels this count-only view and explicitly reports when requested data is unavailable. Older cached snapshots may have byte totals only.
+
+Repository cards use the snapshot's top 30 owned, non-fork repositories by stars. An explicitly named repository outside that sample is unavailable, not substituted with another repository. Almanac and Skyline accept a calendar year; the live snapshot retains up to three recent years and explicitly marks unavailable years rather than showing another year's activity.
+
 Built-in themes: `obsidian`, `monolith`, `verdigris`, `paper`, `tidepool`, and `sandstone`.
 
 ## Tech stack

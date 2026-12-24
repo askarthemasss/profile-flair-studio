@@ -416,8 +416,13 @@ function aggregateLanguages(repos: GithubRepo[]): LanguageStat[] {
   }
 
   return [...counts.entries()]
-    .map(([name, count]) => ({ name, color: LANG_COLORS[name] ?? null, bytes: count }))
-    .sort((a, b) => b.bytes - a.bytes);
+    .map(([name, count]) => ({
+      name,
+      color: LANG_COLORS[name] ?? null,
+      bytes: 0,
+      repoCount: count,
+    }))
+    .sort((a, b) => b.repoCount - a.repoCount);
 }
 
 function toRepoStats(repos: GithubRepo[], limit: number): RepoStat[] {
@@ -622,6 +627,7 @@ async function fetchLiveProfile(login: string, signal?: AbortSignal): Promise<Gi
     streak: computeStreak(streakDays),
     years,
     languages: aggregateLanguages(owned),
+    languageCountBasis: "primary",
     topRepos: toRepoStats(owned, 30),
     fetchedAt: now.toISOString(),
     source: "public_pool",

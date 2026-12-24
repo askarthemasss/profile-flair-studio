@@ -73,6 +73,8 @@ export interface LanguageStat {
   name: string;
   color: string | null;
   bytes: number;
+  /** Number of sampled owned repositories containing this language. Older cached snapshots omit this. */
+  repoCount?: number;
 }
 
 export interface RepoStat {
@@ -124,8 +126,10 @@ export interface GithubSnapshot {
   };
   streak: StreakStats;
   years: ContributionYear[];
-  /** Aggregated by bytes across owned non-fork repos */
+  /** Language statistics for the sampled owned non-fork repositories. */
   languages: LanguageStat[];
+  /** REST fallback has only primary-language repository counts, not byte totals. */
+  languageCountBasis?: "primary";
   /** Top 30 by stars */
   topRepos: RepoStat[];
   fetchedAt: string;

@@ -7,7 +7,7 @@ const DEMO_LOGIN = "torvalds";
 
 /**
  * The generated contribution year is login-independent, so it is built once per
- * local day and shared by every demo handle. Rebuilding it for each render
+ * UTC day and shared by every demo handle. Rebuilding it for each render
  * would regenerate hundreds of random days for a preview that never changes.
  */
 let demoBase: { day: string; snapshot: GithubSnapshot } | null = null;
@@ -70,8 +70,8 @@ function buildDemoSnapshot(login: string, now: Date): GithubSnapshot {
     },
     years: [{ year: currentYear, total, days }],
     languages: [
-      { name: "C", color: "#555555", bytes: 4450000 },
-      { name: "OpenSCAD", color: "#e5d500", bytes: 550000 },
+      { name: "C", color: "#555555", bytes: 4450000, repoCount: 8 },
+      { name: "OpenSCAD", color: "#e5d500", bytes: 550000, repoCount: 4 },
     ],
     topRepos: [
       {
@@ -109,11 +109,11 @@ function buildDemoSnapshot(login: string, now: Date): GithubSnapshot {
 
 /**
  * Returns the shared demo snapshot for a handle. The generated year is cached
- * per local day, and only the login-bearing fields are rewritten per handle.
+ * per UTC day, and only the login-bearing fields are rewritten per handle.
  */
 export function getDemoSnapshot(login: string): GithubSnapshot {
   const now = new Date();
-  const day = now.toDateString();
+  const day = now.toISOString().slice(0, 10);
   if (!demoBase || demoBase.day !== day) {
     demoBase = { day, snapshot: buildDemoSnapshot(DEMO_LOGIN, now) };
   }

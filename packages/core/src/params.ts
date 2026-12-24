@@ -33,6 +33,9 @@ export const LanguagesParamsSchema = CommonParamsSchema.extend({
     ),
   size_weight: z.coerce.number().min(0).max(1).default(0.5),
   count_weight: z.coerce.number().min(0).max(1).default(0.5),
+}).refine((p) => p.size_weight + p.count_weight > 0, {
+  path: ["size_weight"],
+  message: "At least one language weight must be positive",
 });
 
 export const HeatmapParamsSchema = CommonParamsSchema.extend({
@@ -55,7 +58,7 @@ export const AchievementsParamsSchema = CommonParamsSchema.extend({
 });
 
 export const RepoParamsSchema = CommonParamsSchema.extend({
-  repo: z.string().min(1).optional(),
+  repo: z.string().trim().transform((value) => value || undefined).optional(),
   show_description: z.enum(["0", "1"]).default("1"),
   show_stats: z.enum(["0", "1"]).default("1"),
 });

@@ -24,13 +24,11 @@ export interface DemoContributions {
  * "current streak" never looks expired.
  */
 export function buildDemoContributions(now: Date): DemoContributions {
-  // Use the local calendar year: the cards read `now.getFullYear()` and build
-  // day-of-year dates with `new Date(year, 0, 1 + i)`, so a UTC year would
-  // mismatch around New Year and render an empty skyline.
-  const year = now.getFullYear();
+  // Match the UTC date-only contribution calendar used by the shared cards.
+  const year = now.getUTCFullYear();
   const yearStart = Date.UTC(year, 0, 1);
   const daysInYear = Math.floor((Date.UTC(year + 1, 0, 1) - yearStart) / DAY_MS);
-  const today = Date.UTC(year, now.getMonth(), now.getDate());
+  const today = Date.UTC(year, now.getUTCMonth(), now.getUTCDate());
   const dayOfYear = Math.min(Math.floor((today - yearStart) / DAY_MS) + 1, daysInYear);
 
   // Only include days up to today: the heatmap takes the last `weeks * 7`

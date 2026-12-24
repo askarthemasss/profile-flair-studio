@@ -46,24 +46,25 @@ export interface RawStatsResponse {
   };
 }
 
-/** Aggregate language bytes across all repos */
+/** Aggregate bytes and the number of sampled repositories containing each language. */
 function aggregateLanguages(
   repos: RawStatsResponse["user"]["repositories"]["nodes"],
 ): LanguageStat[] {
-  const map = new Map<string, { color: string | null; bytes: number }>();
+  const map = new Map<string, { color: string | null; bytes: number; repoCount: number }>();
   for (const repo of repos) {
+    const seen = new Set<string>();
     for (const edge of repo.languages.edges) {
-      const existing = map.get(edge.node.name);
-      if (existing) {
-        existing.bytes += edge.size;
-      } else {
-        map.set(edge.node.name, { color: edge.node.color, bytes: edge.size });
-      }
+      const { name, color } = edge.node;
+      const existing = map.get(name) ?? { color, bytes: 0, repoCount: 0 };
+      existing.bytes += edge.size;
+      if (!seen.has(name)) existing.repoCount++;
+      seen.add(name);
+      map.set(name, existing);
     }
   }
   return [...map.entries()]
-    .map(([name, { color, bytes }]) => ({ name, color, bytes }))
-    .sort((a, b) => b.bytes - a.bytes);
+    .map(([name, stats]) => ({ name, ...stats }))
+    .sort((a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name));
 }
 
 const DAY_MS = 86_400_000;
@@ -129,7 +130,7 @@ export function buildContributionYear(
 
 /**
  * Picks the most recent years to fetch, always including the current year so
- * the skyline's default (`now.getFullYear()`) has data.
+ * the skyline's default (`now.getUTCFullYear()`) has data.
  */
 export function selectContributionYears(
   years: number[],

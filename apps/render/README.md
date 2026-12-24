@@ -11,7 +11,7 @@ Every route is also available under `/v1`. See `apps/studio/src/pages/docs.tsx` 
 
 Card routes (`/c/:kind/:user` and `/v1/c/:kind/:user`) always return an SVG with HTTP 200, including for an unknown kind, invalid query parameters, a malformed or nonexistent username, and a transient GitHub failure. Embeds live in `<img>` tags, where a 400 JSON body or a 404 renders as a broken image; the error SVG says what went wrong instead. Programmatic callers can distinguish failures via the `X-Sigil-Error` response header (`UNKNOWN_KIND`, `BAD_PARAMS`, `NOT_FOUND`, or `UPSTREAM`). Error cards are served `no-store`, and upstream failures also carry `Retry-After: 60`. The JSON routes keep conventional status codes (404 for a missing user, 503 for upstream failures).
 
-There is no database. GitHub responses are normalized in memory and cached in the per-colo Cloudflare Cache API for 4 hours, with stale-while-revalidate: an expired entry is served immediately and refreshed in the background.
+There is no database. GitHub responses are normalized in memory and cached in the per-colo Cloudflare Cache API for 4 hours, with stale-while-revalidate: an expired entry is served immediately and refreshed in the background. A confirmed missing root GitHub user evicts its cached snapshot; the next request returns the not-found response. Transient authentication, quota, network, or nested GraphQL errors retain the stale snapshot.
 
 ## Local development
 

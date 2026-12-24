@@ -35,6 +35,11 @@ jobs:
       - name: Test (packages/core)
         run: pnpm --filter @sigil/core test
 
+      - name: Test (render and studio integration)
+        run: |
+          pnpm --filter @sigil/core exec vitest run --root ../../apps/render
+          pnpm --filter @sigil/core exec vitest run --root ../../apps/studio
+
       - name: Build core
         run: pnpm --filter @sigil/core build
 

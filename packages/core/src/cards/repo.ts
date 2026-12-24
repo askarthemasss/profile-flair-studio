@@ -18,19 +18,9 @@ export const renderRepo: CardRenderer<RepoParams> = ({ snapshot, theme, params }
       return full === q || full.endsWith(`/${q}`);
     });
   }
-  if (!targetRepo && snapshot.topRepos.length > 0) {
+  if (!params.repo && snapshot.topRepos.length > 0) {
     targetRepo = snapshot.topRepos[0];
   }
-
-  const repo: RepoStat = targetRepo ?? {
-    nameWithOwner: `${snapshot.login}/${params.repo ?? "repository"}`,
-    description: "Public repository on GitHub",
-    stars: 0,
-    forks: 0,
-    language: null,
-    pushedAt: new Date().toISOString(),
-    isArchived: false,
-  };
 
   const width = 400;
   const height = 195;
@@ -42,6 +32,18 @@ export const renderRepo: CardRenderer<RepoParams> = ({ snapshot, theme, params }
     radius: r,
     border: params.hide_border !== "1",
   }).open();
+
+  if (!targetRepo) {
+    b.text({ x: 24, y: 38, content: "Repository unavailable", fontSize: 14, fontWeight: 600 });
+    if (params.repo) {
+      b.text({ x: 24, y: 64, content: params.repo.slice(0, 42), fontSize: 11 });
+      b.text({ x: 24, y: 88, content: "Not in the cached top 30 owned repositories.", fontSize: 11, fill: theme.colors.textMuted });
+    } else {
+      b.text({ x: 24, y: 64, content: "No repositories available in this snapshot.", fontSize: 11, fill: theme.colors.textMuted });
+    }
+    return b.build();
+  }
+  const repo = targetRepo;
 
   // Book/Repo icon (SVG path)
   b.raw(
