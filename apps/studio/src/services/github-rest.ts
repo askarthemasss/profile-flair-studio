@@ -416,7 +416,12 @@ function aggregateLanguages(repos: GithubRepo[]): LanguageStat[] {
   }
 
   return [...counts.entries()]
-    .map(([name, count]) => ({ name, color: LANG_COLORS[name] ?? null, bytes: 0, repoCount: count }))
+    .map(([name, count]) => ({
+      name,
+      color: LANG_COLORS[name] ?? null,
+      bytes: 0,
+      repoCount: count,
+    }))
     .sort((a, b) => b.repoCount - a.repoCount);
 }
 

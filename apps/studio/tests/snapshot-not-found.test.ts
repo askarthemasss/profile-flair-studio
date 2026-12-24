@@ -9,11 +9,18 @@ import { fetchSnapshot } from "../src/services/snapshot-service.js";
 afterEach(() => vi.unstubAllGlobals());
 
 it("does not fall through to the browser GitHub API for a genuine Worker not-found", async () => {
-  const fetch = vi.fn(async () => new Response(JSON.stringify({ code: "NOT_FOUND" }), {
-    status: 404, headers: { "Content-Type": "application/json" },
-  }));
+  const fetch = vi.fn(
+    async () =>
+      new Response(JSON.stringify({ code: "NOT_FOUND" }), {
+        status: 404,
+        headers: { "Content-Type": "application/json" },
+      }),
+  );
   vi.stubGlobal("fetch", fetch);
-  await expect(fetchSnapshot("octocat", undefined, { force: true })).rejects.toMatchObject({ kind: "not_found", status: 404 });
+  await expect(fetchSnapshot("octocat", undefined, { force: true })).rejects.toMatchObject({
+    kind: "not_found",
+    status: 404,
+  });
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(fetch.mock.calls[0]?.[0]).toBe("https://fixture.example/snapshot/octocat?force=1");
 });
