@@ -129,7 +129,7 @@ export function buildContributionYear(
 
 /**
  * Picks the most recent years to fetch, always including the current year so
- * the skyline's default (`now.getFullYear()`) has data.
+ * the skyline's default (`now.getUTCFullYear()`) has data.
  */
 export function selectContributionYears(
   years: number[],

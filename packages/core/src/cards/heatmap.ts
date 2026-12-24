@@ -16,7 +16,7 @@ export const renderHeatmap: CardRenderer<HeatmapParams> = ({ snapshot, theme, pa
   const allDays = snapshot.years
     .flatMap((y) =>
       y.days.map((count, i) => {
-        const d = new Date(y.year, 0, 1 + i);
+        const d = new Date(Date.UTC(y.year, 0, 1 + i));
         return { date: d.toISOString().slice(0, 10), count };
       }),
     )
@@ -68,7 +68,7 @@ export const renderHeatmap: CardRenderer<HeatmapParams> = ({ snapshot, theme, pa
     let lastMonth = -1;
     cells.forEach((day, idx) => {
       const week = Math.floor(idx / 7);
-      const month = new Date(day.date).getMonth();
+      const month = new Date(day.date).getUTCMonth();
       if (month !== lastMonth && idx % 7 === 0) {
         lastMonth = month;
         b.text({

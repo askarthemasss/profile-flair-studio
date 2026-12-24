@@ -3,7 +3,7 @@ import type { SkylineParams } from "../params.js";
 import { SvgBuilder } from "../svg/builder.js";
 import { escapeXml } from "../svg/escape.js";
 
-const COLS = 52; // weeks in the year
+const COLS = 53; // 52 complete weeks plus the final partial week
 const BAR_W = 7;
 const BAR_GAP = 2;
 const MAX_H = 80;
@@ -15,12 +15,12 @@ function getYearData(years: ContributionYear[], year: number): ContributionYear 
 export const renderSkyline: CardRenderer<SkylineParams> = ({ snapshot, theme, params, now }) => {
   const animate = params.animate === "1";
   const r = params.radius ?? theme.radius;
-  const year = params.year ?? now.getFullYear();
+  const year = params.year ?? now.getUTCFullYear();
 
   const yearData = getYearData(snapshot.years, year);
   const days = yearData?.days ?? [];
 
-  // Sum days into 52 weekly buckets
+  // Sum every day into weekly buckets, including the last partial week
   const weeks: number[] = [];
   for (let w = 0; w < COLS; w++) {
     let sum = 0;
@@ -52,7 +52,7 @@ export const renderSkyline: CardRenderer<SkylineParams> = ({ snapshot, theme, pa
   b.text({
     x: width - 24,
     y: 28,
-    content: `${yearData?.total ?? 0} contributions`,
+    content: `${weeks.reduce((sum, count) => sum + count, 0)} contributions`,
     fontSize: 10,
     fill: theme.colors.textMuted,
     anchor: "end",
@@ -67,7 +67,7 @@ export const renderSkyline: CardRenderer<SkylineParams> = ({ snapshot, theme, pa
     const intensity = val === 0 ? 0 : Math.min(3, Math.floor((val / maxVal) * 4));
     const fill = val === 0 ? theme.colors.bgAlt : (theme.heat[intensity] ?? theme.colors.accent);
     b.raw(
-      `<rect x="${x}" y="${y}" width="${BAR_W}" height="${barH}" rx="1" fill="${escapeXml(fill)}"/>`,
+      `<rect x="${x}" y="${y}" width="${BAR_W}" height="${barH}" rx="1" fill="${escapeXml(fill)}" data-count="${val}"/>`,
     );
   });
 
