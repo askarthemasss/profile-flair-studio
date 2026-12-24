@@ -11,7 +11,7 @@ import {
   type RawYearResponse,
   type RawYearsResponse,
 } from "@sigil/core";
-import { executeGithubGraphQL } from "./github-client.js";
+import { executeGithubGraphQL, isMissingGithubUser } from "./github-client.js";
 import { fetchAvatarDataUri } from "./avatar.js";
 import type { TokenPool } from "./token-pool.js";
 
@@ -136,23 +136,19 @@ async function refreshSnapshot({
     ),
   ]);
 
-  if (!statsRes.data?.user) {
-    // A real "no such user" answer has no transport error attached. Anything
-    // else (rate limit, 5xx, network) is transient, so the caller may still
-    // serve stale data.
-    if (statsRes.error) {
-      return { snapshot: null, error: "UPSTREAM" };
-    }
-
+  if (isMissingGithubUser(statsRes)) {
     // The account was deleted or renamed. Drop the cached copy so later
     // requests return 404 instead of serving the old profile forever.
-    if (cache) {
-      await cache.delete(login);
-    }
+    if (cache) await cache.delete(login);
     return { snapshot: null, error: "NOT_FOUND" };
   }
+  // A partial response with authentication, rate-limit or nested GraphQL
+  // errors is still an upstream failure, not a missing account.
+  if (statsRes.error || !statsRes.data?.user) {
+    return { snapshot: null, error: "UPSTREAM" };
+  }
 
-  const topRepos: RepoStat[] = (reposRes.data?.user?.repositories?.nodes ?? []).map((n) => ({
+  const topRepos: RepoStat[] = (reposRes.error ? [] : (reposRes.data?.user?.repositories?.nodes ?? [])).map((n) => ({
     nameWithOwner: n.nameWithOwner,
     description: n.description,
     stars: n.stargazerCount,
@@ -167,7 +163,7 @@ async function refreshSnapshot({
   // Older years are only fetched when they exist; failures degrade to fewer
   // years instead of failing the whole snapshot.
   const olderYears = selectContributionYears(
-    yearsRes.data?.user?.contributionsCollection?.contributionYears ?? [],
+    yearsRes.error ? [] : (yearsRes.data?.user?.contributionsCollection?.contributionYears ?? []),
     now,
   ).filter((year) => year !== currentYear);
 
@@ -187,7 +183,7 @@ async function refreshSnapshot({
     ...olderYears.map((year, i) => ({ year, result: olderResults[i] })),
   ];
   for (const { year, result } of yearCalendars) {
-    const calendar = result?.data?.user?.contributionsCollection?.contributionCalendar;
+    const calendar = result?.error ? null : result?.data?.user?.contributionsCollection?.contributionCalendar;
     if (!calendar) continue;
     const contributionYear = buildContributionYear(year, calendar, now);
     if (contributionYear) years.push(contributionYear);
