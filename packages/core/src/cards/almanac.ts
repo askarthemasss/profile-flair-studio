@@ -23,7 +23,7 @@ export const renderAlmanac: CardRenderer<AlmanacParams> = ({ snapshot, theme, pa
 
   const years = snapshot.years.slice().sort((a, z) => a.year - z.year);
   const wanted = params.year ?? now.getUTCFullYear();
-  const entry = years.find((y) => y.year === wanted) ?? years[years.length - 1];
+  const entry = years.find((y) => y.year === wanted) ?? (params.year === undefined ? years[years.length - 1] : undefined);
   const year = entry?.year ?? wanted;
   const days = entry?.days ?? [];
 
@@ -43,6 +43,12 @@ export const renderAlmanac: CardRenderer<AlmanacParams> = ({ snapshot, theme, pa
     fill: theme.colors.textMuted,
     anchor: "end",
   });
+
+  if (!entry) {
+    b.text({ x: 24, y: 65, content: "Year unavailable in this contribution snapshot.", fontSize: 12, fill: theme.colors.textMuted });
+    b.text({ x: 24, y: 86, content: "Select a year from the cached history (up to three years).", fontSize: 11, fill: theme.colors.textMuted });
+    return b.build();
+  }
 
   // Monthly totals from day-of-year data.
   const monthLengths = [31, isLeap(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];

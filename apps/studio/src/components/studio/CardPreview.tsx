@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { CARD_PARAM_SCHEMAS, CARD_RENDERERS } from "@sigil/core";
+import { CARD_PARAM_SCHEMAS, CARD_RENDERERS, SvgBuilder } from "@sigil/core";
 import type { CardPreviewProps } from "../../types.js";
 
 export const CardPreview: React.FC<CardPreviewProps> = ({ card, snapshot, theme }) => {
@@ -20,18 +20,34 @@ export const CardPreview: React.FC<CardPreviewProps> = ({ card, snapshot, theme 
         hide_border: "0",
         ...card.params,
       });
-      const params = (parsed.success ? parsed.data : undefined) ?? {
-        user: snapshot.login,
-        theme: theme.id,
-        animate: "1",
-        hide_border: "0",
-        ...card.params,
-      };
-
+      if (!parsed.success) {
+        // Never render with unparsed params: that would diverge from the
+        // Worker and could silently substitute a default selection.
+        const issue = parsed.error.issues[0];
+        const error = new SvgBuilder({ width: 400, height: 84, theme, animate: false }).open();
+        error.text({
+          x: 20,
+          y: 32,
+          content: "Invalid card parameters",
+          fontSize: 13,
+          fontWeight: 600,
+        });
+        error.text({
+          x: 20,
+          y: 55,
+          content: (issue
+            ? `${issue.path.join(".")}: ${issue.message}`
+            : "Check the card settings."
+          ).slice(0, 64),
+          fontSize: 11,
+          fill: theme.colors.textMuted,
+        });
+        return error.build();
+      }
       return renderer({
         snapshot,
         theme,
-        params,
+        params: parsed.data,
         now: new Date(),
       });
     } catch (err) {

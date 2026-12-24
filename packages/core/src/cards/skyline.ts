@@ -49,6 +49,11 @@ export const renderSkyline: CardRenderer<SkylineParams> = ({ snapshot, theme, pa
     fontWeight: 600,
     fill: theme.colors.text,
   });
+  if (!yearData) {
+    b.text({ x: 24, y: 58, content: "Year unavailable in this contribution snapshot.", fontSize: 12, fill: theme.colors.textMuted });
+    b.text({ x: 24, y: 78, content: "Select a year from the cached history (up to three years).", fontSize: 11, fill: theme.colors.textMuted });
+    return b.build();
+  }
   b.text({
     x: width - 24,
     y: 28,

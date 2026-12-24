@@ -58,7 +58,7 @@ export const AchievementsParamsSchema = CommonParamsSchema.extend({
 });
 
 export const RepoParamsSchema = CommonParamsSchema.extend({
-  repo: z.string().min(1).optional(),
+  repo: z.string().trim().transform((value) => value || undefined).optional(),
   show_description: z.enum(["0", "1"]).default("1"),
   show_stats: z.enum(["0", "1"]).default("1"),
 });
