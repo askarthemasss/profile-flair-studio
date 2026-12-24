@@ -33,6 +33,9 @@ export const LanguagesParamsSchema = CommonParamsSchema.extend({
     ),
   size_weight: z.coerce.number().min(0).max(1).default(0.5),
   count_weight: z.coerce.number().min(0).max(1).default(0.5),
+}).refine((p) => p.size_weight + p.count_weight > 0, {
+  path: ["size_weight"],
+  message: "At least one language weight must be positive",
 });
 
 export const HeatmapParamsSchema = CommonParamsSchema.extend({

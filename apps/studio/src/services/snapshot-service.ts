@@ -70,8 +70,8 @@ function buildDemoSnapshot(login: string, now: Date): GithubSnapshot {
     },
     years: [{ year: currentYear, total, days }],
     languages: [
-      { name: "C", color: "#555555", bytes: 4450000 },
-      { name: "OpenSCAD", color: "#e5d500", bytes: 550000 },
+      { name: "C", color: "#555555", bytes: 4450000, repoCount: 8 },
+      { name: "OpenSCAD", color: "#e5d500", bytes: 550000, repoCount: 4 },
     ],
     topRepos: [
       {
