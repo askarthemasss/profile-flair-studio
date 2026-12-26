@@ -74,6 +74,7 @@ function buildDemoSnapshot(login: string, now: Date): GithubSnapshot {
       { name: "C", color: "#555555", bytes: 4450000, repoCount: 8 },
       { name: "OpenSCAD", color: "#e5d500", bytes: 550000, repoCount: 4 },
     ],
+    topReposAvailable: true,
     topRepos: [
       {
         nameWithOwner: `${login}/linux`,

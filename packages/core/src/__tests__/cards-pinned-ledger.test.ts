@@ -63,3 +63,9 @@ describe("renderPinnedLedger", () => {
     expect(renderPinnedLedger(input)).not.toContain("NaN");
   });
 });
+
+it("distinguishes missing repository data from confirmed empty repositories", () => {
+  const input = { theme: resolveTheme("obsidian"), params: PinnedLedgerParamsSchema.parse({ user: "octocat" }), now: new Date("2026-12-22T00:00:00Z") };
+  expect(renderPinnedLedger({ ...input, snapshot: { ...snapshot, topRepos: [], topReposAvailable: false } })).toContain("Repository data unavailable");
+  expect(renderPinnedLedger({ ...input, snapshot: { ...snapshot, topRepos: [], topReposAvailable: true, totals: { ...snapshot.totals, ownedRepos: 0 } } })).toContain("No public repositories yet");
+});

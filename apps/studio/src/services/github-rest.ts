@@ -639,6 +639,7 @@ async function fetchLiveProfile(login: string, signal?: AbortSignal): Promise<Gi
     languages: aggregateLanguages(owned),
     languageCountBasis: "primary",
     topRepos: toRepoStats(owned, 30),
+    topReposAvailable: true,
     fetchedAt: now.toISOString(),
     source: "public_pool",
   };

@@ -81,7 +81,7 @@ export const renderPinnedLedger: CardRenderer<PinnedLedgerParams> = ({
     b.text({
       x: width / 2,
       y: 92,
-      content: "No public repositories yet",
+      content: snapshot.topReposAvailable === true && snapshot.totals.ownedRepos === 0 ? "No public repositories yet" : "Repository data unavailable",
       fontSize: 12,
       fill: theme.colors.textMuted,
       anchor: "middle",

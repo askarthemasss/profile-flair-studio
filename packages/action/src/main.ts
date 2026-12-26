@@ -152,6 +152,7 @@ async function fetchSnapshot(): Promise<GithubSnapshot> {
   }));
 
   const snapshot = normalizeStatsResponse(stats, topRepos, years);
+  snapshot.topReposAvailable = Array.isArray(repos.user?.repositories.nodes);
   if (stats.user.avatarUrl) {
     snapshot.avatarDataUri = await fetchAvatarDataUri(stats.user.avatarUrl);
   }

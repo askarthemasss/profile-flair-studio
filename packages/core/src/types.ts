@@ -143,6 +143,8 @@ export interface GithubSnapshot {
   languages: LanguageStat[];
   /** REST fallback has only primary-language repository counts, not byte totals. */
   languageCountBasis?: "primary";
+  /** True only when a top-repository lookup succeeded; older snapshots may omit this. */
+  topReposAvailable?: boolean;
   /** Top 30 by stars */
   topRepos: RepoStat[];
   fetchedAt: string;

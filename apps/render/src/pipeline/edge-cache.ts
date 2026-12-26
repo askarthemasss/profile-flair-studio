@@ -18,7 +18,7 @@ import type { SnapshotCache } from "./refresh-snapshot.js";
 
 /** Synthetic origin so cache keys never collide with real request URLs. */
 const CACHE_ORIGIN = "https://sigil.internal";
-export const CACHE_DATA_REVISION = "public-v2";
+export const CACHE_DATA_REVISION = "public-v3";
 
 /**
  * Must exceed the 4 hour freshness window, otherwise a stale entry would be
