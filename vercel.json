@@ -9,5 +9,29 @@
       "source": "/((?!c/|v1/|snapshot/|health$).*)",
       "destination": "/index.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "^sigil-profile\\.vercel\\.app$"
+        }
+      ],
+      "destination": "https://sigil-cvt.pages.dev/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "^profile-flair-studio\\.vercel\\.app$"
+        }
+      ],
+      "destination": "https://sigil-cvt.pages.dev/:path*",
+      "permanent": false
+    }
   ]
 }
