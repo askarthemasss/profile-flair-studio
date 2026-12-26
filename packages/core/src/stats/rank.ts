@@ -56,10 +56,10 @@ export function computeRank(s: GithubSnapshot): RankResult {
   const raw = {
     commits: measuredMetric(s, "commits") ?? 0,
     starsEarned: s.totals.starsEarned,
-    prsOpened: s.totals.prsOpened,
+    prsOpened: measuredMetric(s, "prsOpened") ?? 0,
     followers: s.followers,
     reviews: measuredMetric(s, "reviews") ?? 0,
-    issues: s.totals.issues,
+    issues: measuredMetric(s, "issues") ?? 0,
     streak: s.streak.longest,
     ownedRepos: s.totals.ownedRepos,
   };

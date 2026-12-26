@@ -179,7 +179,7 @@ export function normalizeStatsResponse(
       prsOpened: cc.totalPullRequestContributions ?? 0,
       prsMerged: 0, // not returned by GitHub; enriched separately
       reviews: cc.totalPullRequestReviewContributions ?? 0,
-      issues: cc.totalIssueContributions,
+      issues: cc.totalIssueContributions ?? 0,
       ownedRepos: user.repositories.totalCount,
       contributedTo: cc.totalRepositoriesWithContributedCommits,
       discussionAnswers: 0, // legacy numeric field; coverage marks this unavailable
@@ -189,6 +189,9 @@ export function normalizeStatsResponse(
     },
     metricCoverage: {
       commits: "rolling-year",
+      prsOpened: Number.isFinite(cc.totalPullRequestContributions) ? "rolling-year" : "unavailable",
+      prsMerged: "unavailable",
+      issues: Number.isFinite(cc.totalIssueContributions) ? "rolling-year" : "unavailable",
       reviews: cc.totalPullRequestReviewContributions === undefined ? "unavailable" : "rolling-year",
       discussionAnswers: "unavailable",
     },

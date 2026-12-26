@@ -147,6 +147,7 @@ interface GithubRepo {
 }
 
 interface SearchCount {
+  incomplete_results?: boolean;
   total_count: number;
 }
 
@@ -193,23 +194,31 @@ async function ghJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   return (await res.json()) as T;
 }
 
-async function searchCount(query: string, login: string, signal?: AbortSignal): Promise<number> {
+async function searchCount(
+  query: string,
+  login: string,
+  signal?: AbortSignal,
+): Promise<number | null> {
   const q = new URLSearchParams();
   q.set("q", `${query}:${login}`);
   q.set("per_page", "1");
 
   try {
     const body = await ghJson<SearchCount>(`/search/issues?${q.toString()}`, signal);
-    return body.total_count ?? 0;
+    return Number.isSafeInteger(body.total_count) &&
+      body.total_count! >= 0 &&
+      !body.incomplete_results
+      ? body.total_count!
+      : null;
   } catch (error) {
     if (signal?.aborted) throw error;
-    // Search has a much tighter budget than core; a failed search zeroes one
-    // counter instead of costing the whole snapshot. Rate limiting is the
+    // Search has a much tighter budget than core; a failed search marks one
+    // counter unavailable instead of costing the whole snapshot. Rate limiting is the
     // exception: without it the counters would silently read as zero.
     if (error instanceof SnapshotError && error.kind === "rate_limit") {
       throw new SnapshotError("rate_limit", "GitHub request limit reached, try again later", 403);
     }
-    return 0;
+    return null;
   }
 }
 
@@ -618,10 +627,10 @@ async function fetchLiveProfile(login: string, signal?: AbortSignal): Promise<Gi
     organizations: orgs,
     totals: {
       commits: commits ?? 0,
-      prsOpened,
-      prsMerged,
+      prsOpened: prsOpened ?? 0,
+      prsMerged: prsMerged ?? 0,
       reviews,
-      issues,
+      issues: issues ?? 0,
       ownedRepos: owned.length,
       contributedTo,
       discussionAnswers: 0,
@@ -633,6 +642,9 @@ async function fetchLiveProfile(login: string, signal?: AbortSignal): Promise<Gi
       commits: commits === null ? "unavailable" : "owned-repo-sample",
       reviews: eventResult.available ? "recent-public-events" : "unavailable",
       discussionAnswers: "unavailable",
+      prsOpened: prsOpened === null ? "unavailable" : "public-total",
+      prsMerged: prsMerged === null ? "unavailable" : "public-total",
+      issues: issues === null ? "unavailable" : "public-total",
     },
     streak: computeStreak(streakDays, now),
     years,

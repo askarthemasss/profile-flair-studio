@@ -38,8 +38,8 @@ export const renderOverview: CardRenderer<OverviewParams> = ({ snapshot, theme, 
   // Stats grid
   const stats: [string, string | number][] = [
     metricDisplay(snapshot, "commits", "Commits"),
-    ["PRs", snapshot.totals.prsOpened.toLocaleString()],
-    ["Issues", snapshot.totals.issues.toLocaleString()],
+    metricDisplay(snapshot, "prsOpened", "PRs"),
+    metricDisplay(snapshot, "issues", "Issues"),
     metricDisplay(snapshot, "reviews", "Reviews"),
     ["Stars", snapshot.totals.starsEarned.toLocaleString()],
     ["Repos", snapshot.totals.ownedRepos.toString()],

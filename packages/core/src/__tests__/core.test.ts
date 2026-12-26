@@ -35,7 +35,7 @@ function createMockSnapshot(overrides: Partial<GithubSnapshot> = {}): GithubSnap
       contributedTo: 15,
       restrictedContributions: 100,
     },
-    metricCoverage: { commits: "rolling-year", reviews: "rolling-year", discussionAnswers: "public-total" },
+    metricCoverage: { commits: "rolling-year", reviews: "rolling-year", discussionAnswers: "public-total", prsOpened: "rolling-year", prsMerged: "unavailable", issues: "rolling-year" },
     streak: {
       current: 5,
       currentStart: "2024-01-01",
@@ -289,7 +289,7 @@ describe("computeAchievements", () => {
       },
     } };
     const missing = normalizeStatsResponse(raw);
-    expect(missing.metricCoverage).toEqual({ commits: "rolling-year", reviews: "unavailable", discussionAnswers: "unavailable" });
+    expect(missing.metricCoverage).toMatchObject({ commits: "rolling-year", reviews: "unavailable", discussionAnswers: "unavailable", prsMerged: "unavailable" });
     expect(computeAchievements(missing).find((a) => a.id === "commit-marathoner")?.value).toBe(0);
     expect(computeAchievements(missing).find((a) => a.id === "code-reviewer")?.value).toBeNull();
     raw.user.contributionsCollection.totalPullRequestReviewContributions = 0;

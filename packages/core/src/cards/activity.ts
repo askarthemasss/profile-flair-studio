@@ -79,9 +79,9 @@ export const renderActivity: CardRenderer<ActivityParams> = ({ snapshot, theme, 
   // Summary footer grid
   const metrics: [string, string | number][] = [
     metricDisplay(snapshot, "commits", "Commits"),
-    ["PRs Opened", snapshot.totals.prsOpened.toLocaleString()],
+    metricDisplay(snapshot, "prsOpened", "PRs"),
     metricDisplay(snapshot, "reviews", "Reviews"),
-    ["Issues", snapshot.totals.issues.toLocaleString()],
+    metricDisplay(snapshot, "issues", "Issues"),
   ];
 
   const colWidth = (width - 48) / metrics.length;

@@ -99,7 +99,7 @@ export interface StreakStats {
 }
 
 /** Public counter coverage: a successful count can still be a bounded sample. */
-export type ScopedMetricKey = "commits" | "reviews" | "discussionAnswers";
+export type ScopedMetricKey = "commits" | "reviews" | "discussionAnswers" | "prsOpened" | "prsMerged" | "issues";
 export type MetricScope =
   | "rolling-year"
   | "owned-repo-sample"
