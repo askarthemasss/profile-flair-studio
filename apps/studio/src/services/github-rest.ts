@@ -36,12 +36,14 @@ import { buildContributionYear, computeStreak, type RawContributionCalendar } fr
 export class SnapshotError extends Error {
   kind: "not_found" | "rate_limit" | "unauthenticated" | "network" | "upstream";
   status?: number;
+  retryAt?: number;
 
-  constructor(kind: SnapshotError["kind"], message: string, status?: number) {
+  constructor(kind: SnapshotError["kind"], message: string, status?: number, retryAt?: number) {
     super(message);
     this.name = "SnapshotError";
     this.kind = kind;
     this.status = status;
+    this.retryAt = retryAt;
   }
 }
 
@@ -166,69 +168,131 @@ interface PublicEvent {
   repo: { name: string } | null;
 }
 
-async function ghJson<T>(path: string, signal?: AbortSignal): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(`${API_ROOT}${path}`, {
-      headers: { Accept: "application/vnd.github+json" },
-      signal,
-    });
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    throw new SnapshotError("network", "Could not reach api.github.com", 0);
+/** GitHub returns either 403 or 429 for primary/secondary throttles. */
+async function classifyGithubError(res: Response): Promise<SnapshotError> {
+  const remaining = res.headers.get("x-ratelimit-remaining");
+  const retryAfter = res.headers.get("retry-after");
+  let throttled =
+    res.status === 429 || (res.status === 403 && (remaining === "0" || retryAfter !== null));
+  if (res.status === 403 && !throttled) {
+    // The browser cannot always see every upstream response header.
+    const body = (await res.json().catch(() => null)) as { message?: unknown } | null;
+    throttled =
+      typeof body?.message === "string" &&
+      /(?:rate limit exceeded|secondary rate limit|abuse detection)/i.test(body.message);
   }
-
+  if (throttled) {
+    const now = Date.now();
+    let retryAt =
+      retryAfter === null
+        ? NaN
+        : /^\d+$/.test(retryAfter.trim())
+          ? now + Number(retryAfter) * 1000
+          : Date.parse(retryAfter);
+    if (remaining === "0") {
+      const reset = res.headers.get("x-ratelimit-reset");
+      if (reset && /^\d+$/.test(reset)) {
+        const resetAt = Number(reset) * 1000;
+        if (Number.isFinite(resetAt) && resetAt > now) {
+          retryAt = Number.isFinite(retryAt) ? Math.max(retryAt, resetAt) : resetAt;
+        }
+      }
+    }
+    if (!Number.isFinite(retryAt) || retryAt <= now) retryAt = now + 60_000;
+    const minutes = Math.ceil((retryAt - now) / 60_000);
+    return new SnapshotError(
+      "rate_limit",
+      `GitHub request limit reached, try again in about ${minutes} minute${minutes === 1 ? "" : "s"}`,
+      res.status,
+      retryAt,
+    );
+  }
   if (res.status === 404) {
-    throw new SnapshotError("not_found", "No GitHub user with that login", 404);
+    return new SnapshotError("not_found", "No GitHub user with that login", 404);
   }
   if (res.status === 403) {
-    if (res.headers.get("x-ratelimit-remaining") === "0") {
-      throw new SnapshotError("rate_limit", "GitHub request limit reached, try again later", 403);
-    }
-    throw new SnapshotError("unauthenticated", "GitHub refused the request (403)", 403);
+    return new SnapshotError("unauthenticated", "GitHub refused the request (403)", 403);
   }
-  if (!res.ok) {
-    throw new SnapshotError("upstream", `GitHub responded with ${res.status}`, res.status);
+  return new SnapshotError("upstream", `GitHub responded with ${res.status}`, res.status);
+}
+
+/**
+ * One lookup owns a single cancellation boundary. Once any GitHub request
+ * reports throttling, cancel in-flight siblings and prevent new page/search
+ * requests. Retain the original error even if a sibling aborts first.
+ */
+class GithubRequest {
+  private readonly controller = new AbortController();
+  readonly signal = this.controller.signal;
+  throttle: SnapshotError | undefined;
+
+  abort() {
+    this.controller.abort();
   }
 
-  return (await res.json()) as T;
+  async fetch(path: string): Promise<Response> {
+    if (this.throttle) throw this.throttle;
+    this.signal.throwIfAborted();
+    let res: Response;
+    try {
+      res = await fetch(`${API_ROOT}${path}`, {
+        headers: { Accept: "application/vnd.github+json" },
+        signal: this.signal,
+      });
+    } catch (error) {
+      if (this.signal.aborted) throw this.throttle ?? error;
+      throw new SnapshotError("network", "Could not reach api.github.com", 0);
+    }
+    if (this.throttle) throw this.throttle;
+    this.signal.throwIfAborted();
+    if (!res.ok) {
+      const error = await classifyGithubError(res);
+      if (this.throttle) throw this.throttle;
+      if (error.kind === "rate_limit") {
+        this.throttle = error;
+        this.abort();
+      }
+      throw error;
+    }
+    return res;
+  }
+}
+
+async function ghJson<T>(path: string, client: GithubRequest): Promise<T> {
+  return (await (await client.fetch(path)).json()) as T;
 }
 
 async function searchCount(
   query: string,
   login: string,
-  signal?: AbortSignal,
+  client: GithubRequest,
 ): Promise<number | null> {
   const q = new URLSearchParams();
   q.set("q", `${query}:${login}`);
   q.set("per_page", "1");
 
   try {
-    const body = await ghJson<SearchCount>(`/search/issues?${q.toString()}`, signal);
+    const body = await ghJson<SearchCount>(`/search/issues?${q.toString()}`, client);
     return Number.isSafeInteger(body.total_count) &&
       body.total_count! >= 0 &&
       !body.incomplete_results
       ? body.total_count!
       : null;
   } catch (error) {
-    if (signal?.aborted) throw error;
+    if (client.signal.aborted) throw client.throttle ?? error;
     // Search has a much tighter budget than core; a failed search marks one
     // counter unavailable instead of costing the whole snapshot. Rate limiting is the
     // exception: without it the counters would silently read as zero.
     if (error instanceof SnapshotError && error.kind === "rate_limit") {
-      throw new SnapshotError("rate_limit", "GitHub request limit reached, try again later", 403);
+      throw error;
     }
     return null;
   }
 }
 
-async function ghListCount(path: string, signal?: AbortSignal): Promise<number> {
+async function ghListCount(path: string, client: GithubRequest): Promise<number> {
   try {
-    const res = await fetch(`${API_ROOT}${path}?per_page=1`, {
-      headers: { Accept: "application/vnd.github+json" },
-      signal,
-    });
-    if (!res.ok) return 0;
+    const res = await client.fetch(`${path}?per_page=1`);
 
     // List endpoints paginate instead of returning `x-total-count`; the
     // `rel="last"` page number is the item count at per_page=1.
@@ -239,7 +303,7 @@ async function ghListCount(path: string, signal?: AbortSignal): Promise<number> 
     const body = (await res.json()) as unknown;
     return Array.isArray(body) ? body.length : 0;
   } catch (error) {
-    if (signal?.aborted) throw error;
+    if (client.signal.aborted) throw client.throttle ?? error;
     return 0;
   }
 }
@@ -292,29 +356,9 @@ function lastPageFromLink(link: string | null): number | null {
 async function fetchRepoPage(
   handle: string,
   page: number,
-  signal?: AbortSignal,
+  client: GithubRequest,
 ): Promise<RepoPage> {
-  let res: Response;
-  try {
-    res = await fetch(`${API_ROOT}/users/${handle}/repos?per_page=100&sort=pushed&page=${page}`, {
-      signal,
-    });
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    throw new SnapshotError("network", "Could not reach api.github.com", 0);
-  }
-  if (res.status === 404) {
-    throw new SnapshotError("not_found", "No GitHub user with that login", 404);
-  }
-  if (res.status === 403) {
-    if (res.headers.get("x-ratelimit-remaining") === "0") {
-      throw new SnapshotError("rate_limit", "GitHub request limit reached, try again later", 403);
-    }
-    throw new SnapshotError("unauthenticated", "GitHub refused the request (403)", 403);
-  }
-  if (!res.ok) {
-    throw new SnapshotError("upstream", `GitHub responded with ${res.status}`, res.status);
-  }
+  const res = await client.fetch(`/users/${handle}/repos?per_page=100&sort=pushed&page=${page}`);
 
   const body = (await res.json()) as unknown;
   const repos = Array.isArray(body) ? (body as GithubRepo[]) : [];
@@ -326,8 +370,8 @@ async function fetchRepoPage(
   };
 }
 
-async function fetchOwnedRepos(handle: string, signal?: AbortSignal): Promise<GithubRepo[]> {
-  const first = await fetchRepoPage(handle, 1, signal);
+async function fetchOwnedRepos(handle: string, client: GithubRequest): Promise<GithubRepo[]> {
+  const first = await fetchRepoPage(handle, 1, client);
   const all = [...first.repos];
   if (!first.hasNext) return all;
 
@@ -335,7 +379,7 @@ async function fetchOwnedRepos(handle: string, signal?: AbortSignal): Promise<Gi
   if (lastPage <= 1) return all;
 
   const remaining = await Promise.all(
-    Array.from({ length: lastPage - 1 }, (_, index) => fetchRepoPage(handle, index + 2, signal)),
+    Array.from({ length: lastPage - 1 }, (_, index) => fetchRepoPage(handle, index + 2, client)),
   );
   for (const page of remaining) all.push(...page.repos);
   return all;
@@ -351,22 +395,14 @@ const EVENTS_PAGE_CAP = 3;
 
 async function fetchPublicEvents(
   handle: string,
-  signal?: AbortSignal,
+  client: GithubRequest,
 ): Promise<{ events: PublicEvent[]; available: boolean }> {
   const all: PublicEvent[] = [];
   let available = false;
 
   for (let page = 1; page <= EVENTS_PAGE_CAP; page++) {
     try {
-      const res = await fetch(
-        `${API_ROOT}/users/${handle}/events/public?per_page=100&page=${page}`,
-        {
-          headers: { Accept: "application/vnd.github+json" },
-          signal,
-        },
-      );
-      if (!res.ok) break;
-
+      const res = await client.fetch(`/users/${handle}/events/public?per_page=100&page=${page}`);
       const body = (await res.json()) as PublicEvent[];
       if (!Array.isArray(body)) break;
       available = true;
@@ -374,7 +410,7 @@ async function fetchPublicEvents(
       all.push(...body);
       if (body.length < 100) break;
     } catch (error) {
-      if (signal?.aborted) throw error;
+      if (client.signal.aborted) throw client.throttle ?? error;
       break;
     }
   }
@@ -397,7 +433,7 @@ const COMMITS_REPO_LIMIT = 15;
 async function searchCommitCount(
   login: string,
   repos: GithubRepo[],
-  signal?: AbortSignal,
+  client: GithubRequest,
 ): Promise<number | null> {
   if (repos.length === 0) return 0;
 
@@ -407,14 +443,14 @@ async function searchCommitCount(
   q.set("per_page", "1");
 
   try {
-    const body = await ghJson<SearchCount>(`/search/commits?${q.toString()}`, signal);
+    const body = await ghJson<SearchCount>(`/search/commits?${q.toString()}`, client);
     return Number.isFinite(body.total_count) ? body.total_count : null;
   } catch (error) {
-    if (signal?.aborted) throw error;
+    if (client.signal.aborted) throw client.throttle ?? error;
     // A failed commit search leaves the metric unavailable, not measured zero;
     // the other cards can still show data.
     if (error instanceof SnapshotError && error.kind === "rate_limit") {
-      throw new SnapshotError("rate_limit", "GitHub request limit reached, try again later", 403);
+      throw error;
     }
     return null;
   }
@@ -513,12 +549,28 @@ async function fetchAvatarDataUri(url: string, signal?: AbortSignal): Promise<st
 }
 
 async function fetchLiveProfile(login: string, signal?: AbortSignal): Promise<GithubSnapshot> {
+  const client = new GithubRequest();
+  const abort = () => client.abort();
+  signal?.throwIfAborted();
+  signal?.addEventListener("abort", abort, { once: true });
+  try {
+    return await fetchProfile(login, client);
+  } catch (error) {
+    throw client.throttle ?? error;
+  } finally {
+    signal?.removeEventListener("abort", abort);
+    client.abort();
+  }
+}
+
+async function fetchProfile(login: string, client: GithubRequest): Promise<GithubSnapshot> {
+  const signal = client.signal;
   const now = new Date();
   const handle = encodeURIComponent(login.toLowerCase());
 
   // Validate the login first so a typo costs one request instead of firing the
   // whole fan-out against a user that does not exist.
-  const user = await ghJson<GithubUser>(`/users/${handle}`, signal);
+  const user = await ghJson<GithubUser>(`/users/${handle}`, client);
 
   // Everything below is independent: repositories feed the commit search and
   // stats, while the counters, events, and contribution calendar feed their own
@@ -526,12 +578,12 @@ async function fetchLiveProfile(login: string, signal?: AbortSignal): Promise<Gi
   // the latency.
   const [repos, prsOpened, prsMerged, issues, eventResult, orgs, contribs, avatarDataUri] =
     await Promise.all([
-      fetchOwnedRepos(handle, signal),
-      searchCount("is:pr author", login, signal),
-      searchCount("is:pr is:merged author", login, signal),
-      searchCount("is:issue author", login, signal),
-      fetchPublicEvents(handle, signal),
-      ghListCount(`/users/${handle}/orgs`, signal),
+      fetchOwnedRepos(handle, client),
+      searchCount("is:pr author", login, client),
+      searchCount("is:pr is:merged author", login, client),
+      searchCount("is:issue author", login, client),
+      fetchPublicEvents(handle, client),
+      ghListCount(`/users/${handle}/orgs`, client),
       // The calendar comes from a third-party service; an outage there should
       // not hide otherwise-live GitHub data. Degrade to empty years/streak.
       fetchContributions(login, signal).catch((error) => {
@@ -611,7 +663,7 @@ async function fetchLiveProfile(login: string, signal?: AbortSignal): Promise<Gi
   // PRs and issues. This is an author-attributed lower bound because
   // repositories outside the top set are not visited.
   const commitRepos = owned.slice(0, COMMITS_REPO_LIMIT);
-  const commits = await searchCommitCount(login, commitRepos, signal);
+  const commits = await searchCommitCount(login, commitRepos, client);
 
   return {
     schema: 1,
