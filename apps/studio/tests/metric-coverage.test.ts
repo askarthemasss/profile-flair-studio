@@ -43,8 +43,10 @@ function stubFetch(failMetrics = false, oneFailed = false) {
         ]);
       if (url.pathname === "/users/fixture/events/public") return json([], failMetrics ? 503 : 200);
       if (url.pathname === "/users/fixture/orgs") return json([]);
-      if (url.pathname === "/search/issues")
+      if (url.pathname === "/search/issues") {
+        if (oneFailed && url.searchParams.get("q")?.startsWith("is:pr is:merged")) return json({});
         return failMetrics ? json({}, 503) : json({ total_count: 0 });
+      }
       if (url.pathname === "/search/commits")
         return json({ total_count: 0 }, failMetrics ? 503 : 200);
       throw new Error(`Unexpected path ${url.pathname}`);
