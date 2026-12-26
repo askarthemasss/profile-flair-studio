@@ -4,6 +4,8 @@
 
 Sigil is an open-source (MIT) studio and edge API that turns a GitHub username into thirteen animated SVG cards: stats and rank, contribution streak, language mix, contribution heatmap, isometric skyline, activity graph, achievements, repository card, profile banner, constellation, almanac, pinned ledger, and rhythm dial. Design a pack in the studio, pick a theme, and copy the Markdown into your profile README.
 
+Thirteenprofilecards,embeddableanywhere.
+
 [![CI](https://github.com/askarthemasss/sigil/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/askarthemasss/sigil/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
