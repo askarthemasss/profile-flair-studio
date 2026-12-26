@@ -19,7 +19,10 @@ if (!action.includes("uses: askarthemasss/sigil/packages/action@")) errors.push(
 const docs = ["README.md", "CONTRIBUTING.md", "packages/action/README.md", "apps/render/README.md"];
 const references = [...docs, ".github/ISSUE_TEMPLATE/config.yml", "apps/render/src/index.ts", "apps/studio/src/components/layout/AppShell.tsx", "apps/studio/src/components/layout/Header.tsx", "apps/studio/src/pages/docs.tsx", "apps/studio/src/pages/themes.tsx"];
 for (const file of references) {
-  if (read(file).includes("profile-flair-studio")) errors.push(`Stale canonical repository reference: ${file}`);
+  // README documents this exact legacy Vercel hostname as a pending redirect.
+  // Keep rejecting the old repository name and all other stale references.
+  const text = file === "README.md" ? read(file).replaceAll("`profile-flair-studio.vercel.app`", "") : read(file);
+  if (text.includes("profile-flair-studio")) errors.push(`Stale canonical repository reference: ${file}`);
 }
 for (const file of docs) {
   for (const match of read(file).replace(/^```[^\n]*\n[\s\S]*?^```[^\n]*$/gm, "").matchAll(/\[[^\]\n]*\]\(([^)\s]+)\)/g)) {
