@@ -196,7 +196,7 @@ cp apps/render/.dev.vars.example apps/render/.dev.vars
 | `pnpm build`                        | Build every workspace package                                            |
 | `pnpm typecheck`                    | Typecheck all packages                                                   |
 | `pnpm lint`                         | Run ESLint for the studio                                                |
-| `pnpm test`                         | Run package test scripts (currently the core suite)                        |
+| `pnpm test`                         | Run core, render and studio test suites                        |
 | `pnpm format`                       | Format the repository with Prettier                                      |
 | `pnpm validate:themes`              | Validate theme JSON and WCAG AA text/accent contrast                     |
 | `pnpm check:docs`                   | Verify card catalogs, scripts, local README links and canonical repository references |
@@ -214,15 +214,13 @@ Every pull request runs the same checks as CI:
 pnpm typecheck
 pnpm lint
 pnpm test
-pnpm --filter @sigil/core exec vitest run --root ../../apps/render
-pnpm --filter @sigil/core exec vitest run --root ../../apps/studio
 pnpm check:docs
 pnpm build
 pnpm validate:themes
 pnpm check:svg
 ```
 
-CI also builds `packages/action` and validates every theme. Keep the SVG size budget in mind when adding a card: the current limit is **45 KB per SVG** before compression.
+CI also rebuilds `packages/action`, checks that its tracked bundle matches the build, and validates every theme. Keep the SVG size budget in mind when adding a card: the current limit is **45 KB per SVG** before compression.
 
 ## Deployment
 

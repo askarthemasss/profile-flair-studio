@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "pnpm --filter @sigil/studio dev",
     "build": "pnpm -r build",
-    "test": "pnpm -r test",
+    "test": "pnpm --filter @sigil/core test && pnpm --filter @sigil/core exec vitest run --root ../../apps/render && pnpm --filter @sigil/core exec vitest run --root ../../apps/studio",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
     "format": "prettier --write .",
