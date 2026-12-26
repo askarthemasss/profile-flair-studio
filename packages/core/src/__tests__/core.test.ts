@@ -86,6 +86,33 @@ describe("computeRank", () => {
     expect(result.score).toBeGreaterThan(0.7);
   });
 
+  it("covers all rank tiers monotonically from no activity to every cap", () => {
+    const observed = new Set<string>();
+    let previous = -1;
+    for (let i = 0; i <= 1000; i++) {
+      const fraction = i / 1000;
+      const count = (cap: number) => Math.floor(cap * fraction);
+      const sample = createMockSnapshot();
+      sample.followers = count(5000);
+      sample.totals = {
+        ...sample.totals,
+        commits: count(15000), starsEarned: count(10000), prsOpened: count(1000),
+        reviews: count(500), issues: count(500), ownedRepos: count(200),
+      };
+      sample.streak.longest = count(365);
+      const rank = computeRank(sample);
+      expect(rank.score).toBeGreaterThanOrEqual(previous);
+      expect(rank.score).toBeLessThanOrEqual(1);
+      previous = rank.score;
+      observed.add(rank.tier);
+      if (i === 0) expect(rank).toMatchObject({ score: 0, tier: "initiate", nextTier: "apprentice" });
+      if (i === 1000) expect(rank).toMatchObject({ score: 1, tier: "legend", nextTier: null, toNext: 0 });
+    }
+    expect([...observed]).toEqual([
+      "initiate", "apprentice", "journeyman", "adept", "artisan", "virtuoso", "master", "grandmaster", "legend",
+    ]);
+  });
+
   it("computes initiate or apprentice for beginner", () => {
     const beginner = createMockSnapshot({
       followers: 2,

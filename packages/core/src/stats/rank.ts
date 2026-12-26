@@ -64,12 +64,16 @@ export function computeRank(s: GithubSnapshot): RankResult {
   };
 
   const score = (Object.keys(WEIGHTS) as Array<keyof typeof WEIGHTS>).reduce((acc, key) => {
-    const value = Math.min(raw[key], CAPS[key]);
+    const value = Math.max(0, Math.min(raw[key], CAPS[key]));
     return acc + WEIGHTS[key] * (value / CAPS[key]);
   }, 0);
 
-  // Sigmoid-stretch to spread the middle range
-  const stretched = sigmoid((score - 0.3) * 8);
+  // Sigmoid-stretch to spread the middle range, normalized over the attainable
+  // weighted-score range. An uncalibrated sigmoid mapped zero above the
+  // Apprentice threshold and made Initiate unreachable.
+  const floor = sigmoid(-0.3 * 8);
+  const ceiling = sigmoid((1 - 0.3) * 8);
+  const stretched = Math.min(1, Math.max(0, (sigmoid((score - 0.3) * 8) - floor) / (ceiling - floor)));
 
   let tier: RankTier = "initiate";
   let nextTier: RankTier | null = null;
