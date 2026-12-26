@@ -122,3 +122,23 @@ it("rejects invalid path usernames before any network lookup, even with user que
   expect(card.headers.get("X-Sigil-Error")).toBe("BAD_PARAMS");
   expect(fetch).not.toHaveBeenCalled();
 });
+
+it("preserves public profile data when the independent top-repository GraphQL query fails", async () => {
+  const emptyCalendar = { totalContributions: 0, weeks: [] };
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+    const { query } = JSON.parse(String(init.body));
+    const result = query.includes("SigilStats") ? { data: { user: {
+      databaseId: 1, login: "fixture", name: null, bio: null, createdAt: "2020-01-01T00:00:00Z", avatarUrl: "",
+      followers: { totalCount: 0 }, following: { totalCount: 0 }, gists: { totalCount: 0 }, organizations: { totalCount: 0 },
+      repositories: { totalCount: 12, nodes: [] },
+      contributionsCollection: { totalCommitContributions: 0, totalIssueContributions: 0, totalPullRequestContributions: 0,
+        totalRepositoriesWithContributedCommits: 0, restrictedContributionsCount: 0, contributionCalendar: emptyCalendar },
+    } } } : query.includes("SigilTopRepos") ? { errors: [{ message: "fixture query failure", type: "INTERNAL" }] }
+      : query.includes("SigilYears") ? { data: { user: { contributionsCollection: { contributionYears: [] } } } }
+      : { data: { user: { contributionsCollection: { contributionCalendar: emptyCalendar } } } };
+    return new Response(JSON.stringify(result), { headers: { "Content-Type": "application/json" } });
+  }));
+  const result = await getOrRefreshSnapshot({ login: "fixture", tokenPool: new TokenPool("synthetic"), forceRefresh: true });
+  expect(result.error).toBeNull();
+  expect(result.snapshot).toMatchObject({ totals: { ownedRepos: 12 }, topRepos: [], topReposAvailable: false, metricCoverage: { prsOpened: "rolling-year", issues: "rolling-year" } });
+});

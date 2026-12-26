@@ -149,7 +149,7 @@ async function refreshSnapshot({
   }
 
   const repoNodes = reposRes.error ? null : reposRes.data?.user?.repositories?.nodes;
-  const topRepos: RepoStat[] = (repoNodes ?? []).map((n) => ({
+  const topRepos: RepoStat[] = (Array.isArray(repoNodes) ? repoNodes : []).map((n) => ({
     nameWithOwner: n.nameWithOwner,
     description: n.description,
     stars: n.stargazerCount,
