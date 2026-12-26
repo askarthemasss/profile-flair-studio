@@ -187,7 +187,7 @@ export const DocsPage: React.FC = () => {
             <p className="notebook-body max-w-2xl">
               If you would rather not depend on a Worker, the{" "}
               <a
-                href="https://github.com/askarthemasss/profile-flair-studio/tree/main/packages/action"
+                href="https://github.com/askarthemasss/sigil/tree/main/packages/action"
                 target="_blank"
                 rel="noreferrer"
                 className="text-terracotta-ink underline decoration-gold/60 underline-offset-4 hover:decoration-gold"

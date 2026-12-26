@@ -18,6 +18,7 @@ import type { SnapshotCache } from "./refresh-snapshot.js";
 
 /** Synthetic origin so cache keys never collide with real request URLs. */
 const CACHE_ORIGIN = "https://sigil.internal";
+export const CACHE_DATA_REVISION = "public-v2";
 
 /**
  * Must exceed the 4 hour freshness window, otherwise a stale entry would be
@@ -72,7 +73,7 @@ function deleteMemory(login: string): void {
 }
 
 function cacheKey(login: string): Request {
-  return new Request(`${CACHE_ORIGIN}/snapshots/${encodeURIComponent(login.toLowerCase())}`);
+  return new Request(`${CACHE_ORIGIN}/snapshots/${CACHE_DATA_REVISION}/${encodeURIComponent(login.toLowerCase())}`);
 }
 
 /**

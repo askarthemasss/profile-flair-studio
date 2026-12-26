@@ -3,6 +3,7 @@ import type { AchievementsParams } from "../params.js";
 import { SvgBuilder } from "../svg/builder.js";
 import { escapeXml } from "../svg/escape.js";
 import { ACHIEVEMENT_DEFS, computeAchievements } from "../stats/achievements-defs.js";
+import { metricScopeLabel } from "../stats/metric-coverage.js";
 
 const TIER_COLORS: Record<string, string> = {
   bronze: "#cd7f32",
@@ -51,6 +52,8 @@ export const renderAchievements: CardRenderer<AchievementsParams> = ({
 
   // Header
   const earnedCount = states.filter((s) => s.tier !== null).length;
+  const unavailable = states.filter((s) => s.value === null);
+  const measuredCount = states.length - unavailable.length;
   b.text({
     x: 24,
     y: 36,
@@ -62,7 +65,7 @@ export const renderAchievements: CardRenderer<AchievementsParams> = ({
   b.text({
     x: width - 24,
     y: 36,
-    content: `${earnedCount} / ${ACHIEVEMENT_DEFS.length} unlocked`,
+    content: `${earnedCount} / ${measuredCount} measured unlocked`,
     fontSize: 11,
     fill: theme.colors.textMuted,
     anchor: "end",
@@ -117,9 +120,11 @@ export const renderAchievements: CardRenderer<AchievementsParams> = ({
       fill: isUnlocked ? theme.colors.text : theme.colors.textMuted,
     });
 
-    const sub = isUnlocked
-      ? `${tier!.toUpperCase()} · ${item.state.value.toLocaleString()}`
-      : `Locked (${item.state.value}/${item.def.thresholds[0]})`;
+    const sub = item.state.value === null
+      ? "Unavailable"
+      : isUnlocked
+        ? `${tier!.toUpperCase()} · ${item.state.value.toLocaleString()}`
+        : `Locked (${item.state.value}/${item.def.thresholds[0]})`;
     b.text({
       x: labelX,
       y: y + 27,
@@ -129,5 +134,17 @@ export const renderAchievements: CardRenderer<AchievementsParams> = ({
     });
   });
 
+  b.text({
+    x: 24, y: 164,
+    content: `Commits: ${metricScopeLabel(snapshot, "commits")} · Reviews: ${metricScopeLabel(snapshot, "reviews")}`,
+    fontSize: 9, fill: theme.colors.textMuted,
+  });
+  if (unavailable.length > 0) {
+    b.text({
+      x: 24, y: 178,
+      content: `Unavailable: ${unavailable.map((state) => defMap.get(state.id)?.name ?? state.id).join(", ")}`,
+      fontSize: 9, fill: theme.colors.textMuted,
+    });
+  }
   return b.build();
 };

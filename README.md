@@ -4,7 +4,7 @@
 
 Sigil is an open-source (MIT) studio and edge API that turns a GitHub username into thirteen animated SVG cards: stats and rank, contribution streak, language mix, contribution heatmap, isometric skyline, activity graph, achievements, repository card, profile banner, constellation, almanac, pinned ledger, and rhythm dial. Design a pack in the studio, pick a theme, and copy the Markdown into your profile README.
 
-[![CI](https://github.com/askarthemasss/profile-flair-studio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/askarthemasss/profile-flair-studio/actions/workflows/ci.yml)
+[![CI](https://github.com/askarthemasss/sigil/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/askarthemasss/sigil/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
@@ -41,14 +41,16 @@ _The landing page and the studio. The studio starts with sample data until you p
 | `rhythm-dial` | Weekday contribution radar with peak day and weekend share |
 | `banner`       | Wide profile banner with avatar and optional tagline                            |
 | `pinned-ledger` | Top repositories as a ledger: language, stars, forks, updated |
-| `banner`       | Wide profile banner with avatar and optional tagline                            |
 | `almanac` | Year in review: monthly bars, busiest month/day, streak, top language |
 | `constellation` | Top repositories as stars sized by stars, coloured by language |
-| `banner`       | Wide profile banner with avatar and optional tagline                            |
 
-Language parameters: `layout=bar|donut|compact`, `size_weight` and `count_weight` (relative weights between 0 and 1; at least one must be positive). Shares mix byte proportions and repository-count proportions, then rank and normalize the displayed languages. The GraphQL Worker and Action count repositories containing each language among the first 100 owned non-fork repositories and their top 10 language entries. The anonymous Studio fallback only knows each repository’s primary language, not its byte totals; the card labels this count-only view and explicitly reports when requested data is unavailable. Older cached snapshots may have byte totals only.
+Language parameters: `layout=bar|donut|compact`, `size_weight` and `count_weight` (relative weights between 0 and 1; at least one must be positive). Shares mix byte proportions and repository-count proportions, then rank and normalize the displayed languages. The GraphQL Worker and Action count repositories containing each language among the first 100 owned public non-fork repositories and their top 10 language entries. The anonymous Studio fallback only knows each repository’s primary language, not its byte totals; the card labels this count-only view and explicitly reports when requested data is unavailable. Older cached snapshots may have byte totals only.
 
-Repository cards use the snapshot's top 30 owned, non-fork repositories by stars. An explicitly named repository outside that sample is unavailable, not substituted with another repository. Almanac and Skyline accept a calendar year; the live snapshot retains up to three recent years and explicitly marks unavailable years rather than showing another year's activity.
+Repository cards use the snapshot's top 30 owned, public non-fork repositories by stars. An explicitly named repository outside that sample is unavailable, not substituted with another repository. Almanac and Skyline accept a calendar year; the live snapshot retains up to three recent years and explicitly marks unavailable years rather than showing another year's activity.
+
+Contribution streaks use UTC date-only calendars within the available recent window. Missing days break consecutive runs; an active run ending yesterday remains current until the next day is missed. Rank uses normalized weighted observed counts, with all nine tiers attainable (zero activity starts at Initiate).
+
+Commit and review counts are **observed, not guaranteed lifetime totals**. The GraphQL Worker and Action use their rolling-year contribution collection; the anonymous Studio fallback counts commits attributed to the user across up to 15 sampled owned public non-fork repositories and reviews from the capped recent public-events feed. Cards disclose the scope and mark unavailable metrics instead of reporting a fabricated zero. Rank and achievements reflect the available, bounded metrics and can differ between data sources. Discussion answers (Galaxy Brain) are currently unavailable in real data sources, and are not counted as a measured locked achievement.
 
 Built-in themes: `obsidian`, `monolith`, `verdigris`, `paper`, `tidepool`, and `sandstone`.
 
@@ -61,7 +63,7 @@ Built-in themes: `obsidian`, `monolith`, `verdigris`, `paper`, `tidepool`, and `
 | Core          | Framework-free TypeScript, Zod schemas, tsup/esbuild output                                                                         |
 | Render API    | Hono 4 on Cloudflare Workers, Wrangler 4, Cloudflare Cache API, GitHub GraphQL                                                      |
 | GitHub Action | Node 20 action with a committed esbuild bundle                                                                                      |
-| Testing       | Vitest 4 (33 core tests), ESLint 9, Prettier 3                                                                                      |
+| Testing       | Vitest 4 (core, Worker and Studio checks), ESLint 9, Prettier 3                                                                                      |
 | CI/CD         | GitHub Actions for typecheck, lint, tests, builds, theme validation, and SVG budgets; Vercel for the studio; Cloudflare for the API |
 | Persistence   | None. No database, no user accounts, no stored GitHub tokens                                                                        |
 
@@ -138,8 +140,8 @@ The studio uses the same core package for previews, so the card you see locally 
 ### Run the studio
 
 ```bash
-git clone https://github.com/askarthemasss/profile-flair-studio.git
-cd profile-flair-studio
+git clone https://github.com/askarthemasss/sigil.git
+cd sigil
 corepack enable
 pnpm install
 pnpm dev
@@ -194,9 +196,10 @@ cp apps/render/.dev.vars.example apps/render/.dev.vars
 | `pnpm build`                        | Build every workspace package                                            |
 | `pnpm typecheck`                    | Typecheck all packages                                                   |
 | `pnpm lint`                         | Run ESLint for the studio                                                |
-| `pnpm test`                         | Run the core Vitest suite                                                |
+| `pnpm test`                         | Run package test scripts (currently the core suite)                        |
 | `pnpm format`                       | Format the repository with Prettier                                      |
 | `pnpm validate:themes`              | Validate theme JSON and WCAG AA text/accent contrast                     |
+| `pnpm check:docs`                   | Verify card catalogs, scripts, local README links and canonical repository references |
 | `pnpm check:svg`                    | Render all thirteen cards, check for `NaN`, and enforce the 45 KB SVG budget |
 | `pnpm browser:install`              | Install the Chromium build used by the browser review                    |
 | `pnpm browser:review`               | Open the repository-local Playwright CLI for a browser review            |
@@ -211,6 +214,9 @@ Every pull request runs the same checks as CI:
 pnpm typecheck
 pnpm lint
 pnpm test
+pnpm --filter @sigil/core exec vitest run --root ../../apps/render
+pnpm --filter @sigil/core exec vitest run --root ../../apps/studio
+pnpm check:docs
 pnpm build
 pnpm validate:themes
 pnpm check:svg
@@ -264,10 +270,10 @@ This section is intentionally explicit so contributors know what is real, what i
 
 ### Known limitations
 
-- No OAuth or private contribution counts; Sigil only reads public data.
+- No OAuth. Repository metadata queries explicitly request public repositories. Use public-read-only tokens for public cards; GitHub’s aggregate contribution data reflects the API viewer and profile visibility settings. Do not grant private-repository access to a public render service.
 - No persistent community backend or user accounts.
 - No PNG endpoint, year-in-review page, coding clock, i18n, or AI features.
-- The hosted studio's browser fallback is subject to GitHub's anonymous rate limits. A deployed Worker removes that limit from the browser path.
+- Some counters are scoped samples or unavailable, and the browser contribution calendar uses a third-party public service. The hosted studio's browser fallback is subject to GitHub's anonymous rate limits. A deployed Worker removes that limit from the browser path.
 - `sigil.dev` is not controlled by this project. Do not point embeds at it; use your own Worker origin or the placeholder in local development.
 
 ## Contributing
@@ -279,7 +285,7 @@ Contributions are welcome — code, docs, themes, bug reports, and design feedba
 - Follow the [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 - Report security issues privately using [`SECURITY.md`](SECURITY.md), not a public issue.
 - Look for issues labeled **good first issue** or **help wanted**.
-- Use [GitHub Discussions](https://github.com/askarthemasss/profile-flair-studio/discussions) for questions and ideas.
+- Use [GitHub Discussions](https://github.com/askarthemasss/sigil/discussions) for questions and ideas.
 
 ### Project principles
 

@@ -15,6 +15,7 @@
     "lint": "pnpm -r lint",
     "format": "prettier --write .",
     "validate:themes": "tsx scripts/validate-themes.ts",
+    "check:docs": "node --import tsx scripts/check-docs.ts",
     "check:svg": "tsx scripts/check-svg-size.ts",
     "browser:install": "playwright install chromium",
     "browser:review": "playwright cli"

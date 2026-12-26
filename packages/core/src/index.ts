@@ -9,6 +9,7 @@ export * from "./params.js";
 export * from "./stats/rank.js";
 export * from "./stats/streak.js";
 export * from "./stats/achievements-defs.js";
+export * from "./stats/metric-coverage.js";
 export * from "./stats/languages.js";
 
 // SVG builder and helpers

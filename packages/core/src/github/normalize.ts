@@ -182,10 +182,15 @@ export function normalizeStatsResponse(
       issues: cc.totalIssueContributions,
       ownedRepos: user.repositories.totalCount,
       contributedTo: cc.totalRepositoriesWithContributedCommits,
-      discussionAnswers: 0, // enriched separately
+      discussionAnswers: 0, // legacy numeric field; coverage marks this unavailable
       starsEarned,
       forksEarned,
       restrictedContributions: cc.restrictedContributionsCount,
+    },
+    metricCoverage: {
+      commits: "rolling-year",
+      reviews: cc.totalPullRequestReviewContributions === undefined ? "unavailable" : "rolling-year",
+      discussionAnswers: "unavailable",
     },
     streak: computeStreak(days),
     years,

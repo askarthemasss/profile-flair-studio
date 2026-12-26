@@ -98,6 +98,17 @@ export interface StreakStats {
   busiestDay: { date: string; count: number } | null;
 }
 
+/** Public counter coverage: a successful count can still be a bounded sample. */
+export type ScopedMetricKey = "commits" | "reviews" | "discussionAnswers";
+export type MetricScope =
+  | "rolling-year"
+  | "owned-repo-sample"
+  | "recent-public-events"
+  | "public-total"
+  | "demo"
+  | "unavailable"
+  | "unknown";
+
 export interface GithubSnapshot {
   schema: 1;
   login: string;
@@ -124,6 +135,8 @@ export interface GithubSnapshot {
     forksEarned: number;
     restrictedContributions: number;
   };
+  /** Omitted by older cached snapshots; their coverage cannot be assumed. */
+  metricCoverage?: Partial<Record<ScopedMetricKey, MetricScope>>;
   streak: StreakStats;
   years: ContributionYear[];
   /** Language statistics for the sampled owned non-fork repositories. */
@@ -172,6 +185,7 @@ export interface AchievementDef {
   name: string;
   description: string;
   metric: (s: GithubSnapshot) => number;
+  scopedMetric?: ScopedMetricKey;
   /** bronze, silver, gold, obsidian thresholds */
   thresholds: [number, number, number, number];
 }
@@ -179,7 +193,8 @@ export interface AchievementDef {
 export interface AchievementState {
   id: string;
   tier: AchievementTier | null;
-  value: number;
+  /** null means the metric was unavailable, rather than measured as zero. */
+  value: number | null;
   nextAt: number | null;
 }
 

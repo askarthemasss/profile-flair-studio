@@ -10,7 +10,7 @@ import {
 } from "@sigil/core";
 import { getOrRefreshSnapshot } from "../pipeline/refresh-snapshot.js";
 import { getTokenPool } from "../pipeline/token-pool.js";
-import { createEdgeSnapshotCache, getDefaultCache } from "../pipeline/edge-cache.js";
+import { CACHE_DATA_REVISION, createEdgeSnapshotCache, getDefaultCache } from "../pipeline/edge-cache.js";
 
 export interface RenderEnv {
   GITHUB_TOKEN?: string;
@@ -90,7 +90,10 @@ cardRoute.get("/c/:kind/:username", async (c) => {
   // `undefined` on `*.workers.dev`, where Cache API operations are no-ops. The
   // snapshot cache still works there through its in-isolate layer.
   const cache = getDefaultCache();
-  const cacheKey = new Request(c.req.url);
+  // Isolate cached renders by data revision when metric or public-data contracts change.
+  const cacheUrl = new URL(c.req.url);
+  cacheUrl.pathname = `/_sigil_cache/${CACHE_DATA_REVISION}${cacheUrl.pathname}`;
+  const cacheKey = new Request(cacheUrl);
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) {

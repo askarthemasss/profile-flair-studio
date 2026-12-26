@@ -3,6 +3,11 @@ import { computeRank } from "../stats/rank.js";
 import { computeStreak } from "../stats/streak.js";
 import { computeAchievements } from "../stats/achievements-defs.js";
 import type { GithubSnapshot } from "../types.js";
+import { renderAchievements } from "../cards/achievements.js";
+import { renderOverview } from "../cards/overview.js";
+import { AchievementsParamsSchema, OverviewParamsSchema } from "../params.js";
+import { resolveTheme } from "../themes/index.js";
+import { normalizeStatsResponse, type RawStatsResponse } from "../github/normalize.js";
 
 function createMockSnapshot(overrides: Partial<GithubSnapshot> = {}): GithubSnapshot {
   return {
@@ -30,6 +35,7 @@ function createMockSnapshot(overrides: Partial<GithubSnapshot> = {}): GithubSnap
       contributedTo: 15,
       restrictedContributions: 100,
     },
+    metricCoverage: { commits: "rolling-year", reviews: "rolling-year", discussionAnswers: "public-total" },
     streak: {
       current: 5,
       currentStart: "2024-01-01",
@@ -86,6 +92,33 @@ describe("computeRank", () => {
     expect(result.score).toBeGreaterThan(0.7);
   });
 
+  it("covers all rank tiers monotonically from no activity to every cap", () => {
+    const observed = new Set<string>();
+    let previous = -1;
+    for (let i = 0; i <= 1000; i++) {
+      const fraction = i / 1000;
+      const count = (cap: number) => Math.floor(cap * fraction);
+      const sample = createMockSnapshot();
+      sample.followers = count(5000);
+      sample.totals = {
+        ...sample.totals,
+        commits: count(15000), starsEarned: count(10000), prsOpened: count(1000),
+        reviews: count(500), issues: count(500), ownedRepos: count(200),
+      };
+      sample.streak.longest = count(365);
+      const rank = computeRank(sample);
+      expect(rank.score).toBeGreaterThanOrEqual(previous);
+      expect(rank.score).toBeLessThanOrEqual(1);
+      previous = rank.score;
+      observed.add(rank.tier);
+      if (i === 0) expect(rank).toMatchObject({ score: 0, tier: "initiate", nextTier: "apprentice" });
+      if (i === 1000) expect(rank).toMatchObject({ score: 1, tier: "legend", nextTier: null, toNext: 0 });
+    }
+    expect([...observed]).toEqual([
+      "initiate", "apprentice", "journeyman", "adept", "artisan", "virtuoso", "master", "grandmaster", "legend",
+    ]);
+  });
+
   it("computes initiate or apprentice for beginner", () => {
     const beginner = createMockSnapshot({
       followers: 2,
@@ -135,10 +168,44 @@ describe("computeStreak", () => {
       { date: "2024-01-05", count: 3 },
       { date: "2024-01-06", count: 2 },
     ];
-    const result = computeStreak(days);
+    const result = computeStreak(days, new Date("2024-01-06T12:00:00Z"));
     expect(result.longest).toBe(3);
     expect(result.longestStart).toBe("2024-01-04");
     expect(result.longestEnd).toBe("2024-01-06");
+  });
+  const now = new Date("2025-01-02T12:00:00Z");
+  const active = [
+    { date: "2024-12-31", count: 1 },
+    { date: "2025-01-01", count: 2 },
+  ];
+
+  it("keeps yesterday's streak current while today is zero or absent", () => {
+    for (const days of [active, [...active, { date: "2025-01-02", count: 0 }]]) {
+      expect(computeStreak(days, now)).toMatchObject({
+        current: 2, longest: 2, currentStart: "2024-12-31", longestEnd: "2025-01-01",
+      });
+    }
+    expect(computeStreak([...active, { date: "2025-01-02", count: 1 }], now).current).toBe(3);
+    expect(computeStreak(active, new Date("2025-01-03T00:00:00Z")).current).toBe(0);
+  });
+
+  it("breaks streaks across gaps and counts repeated calendar days only once", () => {
+    const days = [
+      { date: "2025-01-01", count: 2 },
+      { date: "2024-12-28", count: 4 },
+      { date: "2025-01-01", count: 1 },
+      { date: "2025-01-05", count: 100 }, // future row
+    ];
+    expect(computeStreak(days, now)).toMatchObject({
+      current: 1, longest: 1, currentStart: "2025-01-01", totalContributions: 6, activeDays: 2,
+    });
+  });
+
+  it("uses UTC calendar adjacency across leap day", () => {
+    const days = ["2024-02-28", "2024-02-29", "2024-03-01"].map((date) => ({ date, count: 1 }));
+    expect(computeStreak(days, new Date("2024-03-01T23:59:00Z"))).toMatchObject({
+      current: 3, longest: 3, currentStart: "2024-02-28",
+    });
   });
 });
 
@@ -166,5 +233,68 @@ describe("computeAchievements", () => {
 
     const pullShark = achievements.find((a) => a.id === "pull-shark");
     expect(pullShark?.tier).toBe("silver");
+  });
+
+  it("distinguishes known zero from unavailable and legacy placeholder metrics", () => {
+    const sample = createMockSnapshot();
+    sample.totals.discussionAnswers = 0;
+    const known = computeAchievements(sample).find((a) => a.id === "galaxy-brain");
+    expect(known).toMatchObject({ value: 0, tier: null, nextAt: 2 });
+
+    sample.metricCoverage = { commits: "rolling-year", reviews: "rolling-year", discussionAnswers: "unavailable" };
+    expect(computeAchievements(sample).find((a) => a.id === "galaxy-brain")).toMatchObject({
+      value: null, tier: null, nextAt: null,
+    });
+    delete sample.metricCoverage;
+    expect(computeAchievements(sample).find((a) => a.id === "galaxy-brain")?.value).toBeNull();
+    expect(computeAchievements(sample).find((a) => a.id === "commit-marathoner")?.value).toBeNull();
+  });
+
+  it("renders source scope and explicit unavailability, never a false locked zero", () => {
+    const sample = createMockSnapshot({
+      metricCoverage: { commits: "owned-repo-sample", reviews: "recent-public-events", discussionAnswers: "unavailable" },
+    });
+    const theme = resolveTheme("obsidian");
+    const now = new Date("2025-01-01T00:00:00Z");
+    const achievements = renderAchievements({
+      snapshot: sample, theme, now, params: AchievementsParamsSchema.parse({ user: "octocat", animate: "0" }),
+    });
+    expect(achievements).toContain("Commits: top 15 owned repos · Reviews: recent public events");
+    expect(achievements).toContain("Unavailable: Galaxy Brain");
+    expect(achievements).toContain("/ 8 measured unlocked");
+    expect(achievements).not.toContain("Locked (0/2)");
+    const overview = renderOverview({
+      snapshot: sample, theme, now, params: OverviewParamsSchema.parse({ user: "octocat", animate: "0" }),
+    });
+    expect(overview).toContain("Commits (repo sample)");
+    expect(overview).toContain("Reviews (recent)");
+
+    sample.metricCoverage = { commits: "unavailable", reviews: "unavailable", discussionAnswers: "unavailable" };
+    const failed = renderOverview({
+      snapshot: sample, theme, now, params: OverviewParamsSchema.parse({ user: "octocat", animate: "0" }),
+    });
+    expect(failed).toContain("Commits (n/a)");
+    expect(failed).toContain("Reviews (n/a)");
+    expect(failed).not.toContain("1,200");
+  });
+
+  it("normalizes a GraphQL rolling-year snapshot without inventing discussion or missing review counts", () => {
+    const raw: RawStatsResponse = { user: {
+      databaseId: 1, login: "octocat", name: null, bio: null, createdAt: "2020-01-01T00:00:00Z", avatarUrl: "",
+      followers: { totalCount: 0 }, following: { totalCount: 0 }, gists: { totalCount: 0 }, organizations: { totalCount: 0 },
+      repositories: { totalCount: 0, nodes: [] },
+      contributionsCollection: {
+        totalCommitContributions: 0, totalIssueContributions: 0, restrictedContributionsCount: 0,
+        totalRepositoriesWithContributedCommits: 0, contributionCalendar: { totalContributions: 0, weeks: [] },
+      },
+    } };
+    const missing = normalizeStatsResponse(raw);
+    expect(missing.metricCoverage).toEqual({ commits: "rolling-year", reviews: "unavailable", discussionAnswers: "unavailable" });
+    expect(computeAchievements(missing).find((a) => a.id === "commit-marathoner")?.value).toBe(0);
+    expect(computeAchievements(missing).find((a) => a.id === "code-reviewer")?.value).toBeNull();
+    raw.user.contributionsCollection.totalPullRequestReviewContributions = 0;
+    const zero = normalizeStatsResponse(raw);
+    expect(zero.metricCoverage?.reviews).toBe("rolling-year");
+    expect(computeAchievements(zero).find((a) => a.id === "code-reviewer")?.value).toBe(0);
   });
 });

@@ -5,82 +5,67 @@ interface Day {
   count: number;
 }
 
+const DAY_MS = 86_400_000;
+
 /**
- * Compute streak statistics from an array of contribution days.
- * Days may be in any order — this function sorts them.
- * Pure — no I/O.
+ * Compute streak statistics from UTC contribution calendar days, in any order.
+ * Missing dates break a streak; repeated daily totals are counted once.
+ * Pure — no I/O. Supply now for deterministic tests and shared snapshot windows.
  */
-export function computeStreak(days: Day[]): StreakStats {
-  if (days.length === 0) {
-    return {
-      current: 0,
-      currentStart: null,
-      longest: 0,
-      longestStart: null,
-      longestEnd: null,
-      totalContributions: 0,
-      activeDays: 0,
-      busiestDay: null,
-    };
+export function computeStreak(days: Day[], now: Date = new Date()): StreakStats {
+  const today = Date.parse(now.toISOString().slice(0, 10));
+  const yesterday = today - DAY_MS;
+  const byDate = new Map<string, number>();
+  for (const day of days) {
+    const date = Date.parse(day.date);
+    if (!Number.isFinite(date) || date > today || new Date(date).toISOString().slice(0, 10) !== day.date) {
+      continue;
+    }
+    if (!Number.isFinite(day.count) || day.count < 0) continue;
+    // A calendar row is a daily total, not an independent event.
+    byDate.set(day.date, Math.max(byDate.get(day.date) ?? 0, day.count));
   }
 
-  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
-
+  const sorted = [...byDate].sort(([a], [b]) => a.localeCompare(b));
   let totalContributions = 0;
   let activeDays = 0;
   let busiestDay: { date: string; count: number } | null = null;
-
-  // Longest streak tracking
   let longest = 0;
   let longestStart: string | null = null;
   let longestEnd: string | null = null;
+  let current = 0;
+  let currentStart: string | null = null;
   let runLen = 0;
   let runStart: string | null = null;
+  let previousDate: number | null = null;
 
-  for (const day of sorted) {
-    totalContributions += day.count;
-    if (day.count > 0) {
+  for (const [date, count] of sorted) {
+    const timestamp = Date.parse(date);
+    totalContributions += count;
+    if (count > 0) {
       activeDays++;
-      if (!busiestDay || day.count > busiestDay.count) {
-        busiestDay = { date: day.date, count: day.count };
+      if (!busiestDay || count > busiestDay.count) busiestDay = { date, count };
+      if (runLen === 0 || previousDate === null || timestamp - previousDate !== DAY_MS) {
+        runStart = date;
+        runLen = 0;
       }
-      if (runLen === 0) runStart = day.date;
       runLen++;
       if (runLen > longest) {
         longest = runLen;
         longestStart = runStart;
-        longestEnd = day.date;
+        longestEnd = date;
+      }
+      // A run ending yesterday remains current until today is fully missed.
+      // Today's zero-count row must not erase yesterday's still-active run.
+      if (timestamp === today || timestamp === yesterday) {
+        current = runLen;
+        currentStart = runStart;
       }
     } else {
       runLen = 0;
       runStart = null;
     }
-  }
-
-  // Current streak: most recent unbroken run ending today or yesterday
-  const today = new Date().toISOString().slice(0, 10);
-  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-
-  let current = 0;
-  let currentStart: string | null = null;
-
-  // Walk backwards
-  let currentRunLen = 0;
-  let currentRunStart: string | null = null;
-  for (let i = sorted.length - 1; i >= 0; i--) {
-    const day = sorted[i]!;
-    if (day.count > 0) {
-      currentRunStart = day.date;
-      currentRunLen++;
-    } else {
-      break;
-    }
-  }
-
-  const lastDay = sorted[sorted.length - 1]!;
-  if (currentRunLen > 0 && (lastDay.date === today || lastDay.date === yesterday)) {
-    current = currentRunLen;
-    currentStart = currentRunStart;
+    previousDate = timestamp;
   }
 
   return {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { renderSkyline } from "../cards/skyline.js";
 import { renderHeatmap } from "../cards/heatmap.js";
-import { SkylineParamsSchema, HeatmapParamsSchema } from "../params.js";
+import { renderStreak } from "../cards/streak.js";
+import { SkylineParamsSchema, HeatmapParamsSchema, StreakParamsSchema } from "../params.js";
 import { resolveTheme } from "../themes/index.js";
 import type { ContributionYear, GithubSnapshot } from "../types.js";
 
@@ -51,6 +52,35 @@ describe("calendar cards", () => {
           snapshot: input.snapshot, theme, now,
           params: SkylineParamsSchema.parse({ user: "octocat", animate: "0" }),
         })).toContain("2025 Skyline");
+      }
+    } finally {
+      if (original === undefined) delete env["TZ"];
+      else env["TZ"] = original;
+    }
+  });
+
+
+  it("keeps streak date labels identical in UTC and browser-local timezones", () => {
+    const snapshot = {
+      streak: {
+        current: 2, currentStart: "2024-12-31", longest: 2,
+        longestStart: "2024-12-31", longestEnd: "2025-01-01",
+        totalContributions: 2, activeDays: 2, busiestDay: null,
+      },
+    } as GithubSnapshot;
+    const input = {
+      snapshot, theme, now,
+      params: StreakParamsSchema.parse({ user: "octocat", animate: "0" }),
+    };
+    const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env;
+    const original = env["TZ"];
+    try {
+      env["TZ"] = "UTC";
+      const expected = renderStreak(input);
+      expect(expected).toContain("Dec 31, 2024 → Jan 1, 2025");
+      for (const tz of ["Asia/Kolkata", "America/Los_Angeles"]) {
+        env["TZ"] = tz;
+        expect(renderStreak(input)).toEqual(expected);
       }
     } finally {
       if (original === undefined) delete env["TZ"];

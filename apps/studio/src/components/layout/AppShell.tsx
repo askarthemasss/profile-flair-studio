@@ -58,7 +58,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children, hideHeader = false
               </Link>
             ))}
             <a
-              href="https://github.com/askarthemasss/profile-flair-studio"
+              href="https://github.com/askarthemasss/sigil"
               target="_blank"
               rel="noreferrer"
               className="inline-flex min-h-11 items-center px-2 transition-colors hover:text-charcoal"

@@ -58,6 +58,7 @@ function buildDemoSnapshot(login: string, now: Date): GithubSnapshot {
       forksEarned: 67202,
       restrictedContributions: 0,
     },
+    metricCoverage: { commits: "demo", reviews: "demo", discussionAnswers: "unavailable" },
     streak: {
       current,
       currentStart,

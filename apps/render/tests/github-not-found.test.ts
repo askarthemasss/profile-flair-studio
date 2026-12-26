@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index.js";
-import { clearMemorySnapshotCache } from "../src/pipeline/edge-cache.js";
+import { createEdgeSnapshotCache, clearMemorySnapshotCache, CACHE_DATA_REVISION } from "../src/pipeline/edge-cache.js";
 import { executeGithubGraphQL, isMissingGithubUser } from "../src/pipeline/github-client.js";
 import { getOrRefreshSnapshot, type SnapshotCache } from "../src/pipeline/refresh-snapshot.js";
 import { TokenPool } from "../src/pipeline/token-pool.js";
@@ -97,4 +97,15 @@ describe("GitHub missing-user handling", () => {
     expect(retrySvg.headers.get("X-Sigil-Error")).toBe("UPSTREAM");
     expect(retrySvg.headers.get("Retry-After")).toBe("60");
   });
+});
+
+it("uses a data-revision cache namespace for normalized snapshots", async () => {
+  const match = vi.fn(async (_req: Request) => undefined);
+  const put = vi.fn(async (_req: Request, _res: Response) => undefined);
+  const cache = createEdgeSnapshotCache({ match, put } as unknown as Cache);
+  const snapshot = { login: "fixture" } as GithubSnapshot;
+  expect(await cache.get("fixture")).toBeNull();
+  await cache.put("fixture", snapshot);
+  expect(match.mock.calls[0]?.[0].url).toContain(`/snapshots/${CACHE_DATA_REVISION}/fixture`);
+  expect(put.mock.calls[0]?.[0].url).toContain(`/snapshots/${CACHE_DATA_REVISION}/fixture`);
 });

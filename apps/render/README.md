@@ -71,7 +71,7 @@ https://sigil-render.<your-subdomain>.workers.dev
 pnpm exec wrangler secret put GITHUB_TOKEN
 ```
 
-Use a read-only token: a classic PAT with **no scopes**, or a fine-grained token with **public-repository read** access. The Worker only performs GraphQL reads, so no write scopes are needed. It may be a comma-separated pool; the Worker round-robins across it. The secret is live immediately (the command creates a new version).
+Use a read-only token: a classic PAT with **no scopes**, or a fine-grained token with **public-repository read** access. The Worker only performs GraphQL reads, so no write scopes are needed. Do not grant private-repository access to any token used by the public render service. The owned and top repository queries explicitly request public repositories; contribution counts reflect GitHub's rolling-year collection and viewer visibility. It may be a comma-separated pool; the Worker round-robins across it. The secret is live immediately (the command creates a new version).
 
 Check it with `curl https://sigil-render.<your-subdomain>.workers.dev/health`, then try a card. Also verify the error contract returns an SVG, not JSON or a 404:
 

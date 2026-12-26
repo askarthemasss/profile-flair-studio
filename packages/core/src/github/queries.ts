@@ -27,7 +27,7 @@ export const STATS_QUERY = /* GraphQL */ `
       organizations {
         totalCount
       }
-      repositories(first: 100, ownerAffiliations: OWNER, isFork: false) {
+      repositories(first: 100, ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC) {
         totalCount
         nodes {
           stargazerCount
@@ -107,6 +107,7 @@ export const TOP_REPOS_QUERY = /* GraphQL */ `
         first: 30
         ownerAffiliations: OWNER
         isFork: false
+        privacy: PUBLIC
         orderBy: { field: STARGAZERS, direction: DESC }
       ) {
         nodes {

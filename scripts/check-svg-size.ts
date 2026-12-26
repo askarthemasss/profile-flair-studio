@@ -32,6 +32,7 @@ const mockSnapshot: GithubSnapshot = {
     forksEarned: 350,
     restrictedContributions: 120,
   },
+  metricCoverage: { commits: "rolling-year", reviews: "rolling-year", discussionAnswers: "public-total" },
   streak: {
     current: 12,
     currentStart: "2026-09-01T00:00:00Z",
@@ -74,7 +75,7 @@ const MAX_BUDGET_BYTES = 45 * 1024; // 45 KB per SVG
 
 let failed = false;
 
-console.log("Checking SVG size budgets across all 9 cards...\n");
+console.log(`Checking SVG size budgets across all ${CARD_IDS.length} cards...\n`);
 
 for (const cardId of CARD_IDS) {
   const renderer = CARD_RENDERERS[cardId as CardId];
