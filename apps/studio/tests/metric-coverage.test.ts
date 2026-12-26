@@ -4,7 +4,7 @@ import { computeAchievements } from "@sigil/core";
 
 afterEach(() => vi.unstubAllGlobals());
 
-function stubFetch(failMetrics = false) {
+function stubFetch(failMetrics = false, oneFailed = false) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string | URL | Request) => {
@@ -86,4 +86,15 @@ describe("REST counter coverage", () => {
     expect(states.find((state) => state.id === "commit-marathoner")?.value).toBeNull();
     expect(states.find((state) => state.id === "code-reviewer")?.value).toBeNull();
   });
+});
+
+it("keeps independent successful zero searches when a merged-PR count is malformed", async () => {
+  stubFetch(false, true);
+  const snapshot = await fetchLiveProfile("fixture");
+  expect(snapshot.metricCoverage).toMatchObject({
+    prsOpened: "public-total",
+    prsMerged: "unavailable",
+    issues: "public-total",
+  });
+  expect(computeAchievements(snapshot).find((state) => state.id === "pull-shark")?.value).toBe(0);
 });

@@ -1,7 +1,7 @@
 import type { CardRenderer } from "../types.js";
 import type { OverviewParams } from "../params.js";
 import { SvgBuilder } from "../svg/builder.js";
-import { metricDisplay } from "../stats/metric-coverage.js";
+import { measuredMetric, metricDisplay } from "../stats/metric-coverage.js";
 import { computeRank } from "../stats/rank.js";
 
 export const renderOverview: CardRenderer<OverviewParams> = ({ snapshot, theme, params }) => {
@@ -76,7 +76,7 @@ export const renderOverview: CardRenderer<OverviewParams> = ({ snapshot, theme, 
     b.text({
       x: 455,
       y: 120,
-      content: "rank",
+      content: (["commits", "prsOpened", "reviews", "issues"] as const).some((key) => measuredMetric(snapshot, key) === null) ? "partial rank" : "rank",
       fontSize: 9,
       fill: theme.colors.textMuted,
       anchor: "middle",

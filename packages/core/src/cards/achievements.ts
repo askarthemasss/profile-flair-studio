@@ -139,6 +139,7 @@ export const renderAchievements: CardRenderer<AchievementsParams> = ({
     content: `Commits: ${metricScopeLabel(snapshot, "commits")} · Reviews: ${metricScopeLabel(snapshot, "reviews")}`,
     fontSize: 9, fill: theme.colors.textMuted,
   });
+  b.text({ x: 24, y: 190, content: `PRs: ${metricScopeLabel(snapshot, "prsOpened")}`, fontSize: 9, fill: theme.colors.textMuted });
   if (unavailable.length > 0) {
     b.text({
       x: 24, y: 178,

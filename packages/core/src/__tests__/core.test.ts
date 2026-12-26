@@ -276,6 +276,7 @@ describe("computeAchievements", () => {
     expect(failed).toContain("Commits (n/a)");
     expect(failed).toContain("Reviews (n/a)");
     expect(failed).not.toContain("1,200");
+    expect(failed).toContain("partial rank");
   });
 
   it("normalizes a GraphQL rolling-year snapshot without inventing discussion or missing review counts", () => {
