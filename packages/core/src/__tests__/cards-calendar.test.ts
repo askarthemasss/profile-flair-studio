@@ -103,6 +103,7 @@ it("keeps missing years and stale calendar days unknown in a UTC window", () => 
   const heat = renderHeatmap({ snapshot, theme, now, params: HeatmapParamsSchema.parse({ user: "octocat", weeks: 12 }) });
   expect(heat).toContain('data-date="2025-12-31" data-count="unavailable"');
   expect(heat).not.toContain("2024-12-31");
+  expect(heat).toMatch(/<text x="24" y="44"[^>]*>Outlined = unavailable<\/text>/);
   const params = ActivityParamsSchema.parse({ user: "octocat" });
   expect(renderActivity({ snapshot, theme, now, params })).toContain("2 known · 3/84 days");
   expect(renderActivity({ snapshot: { ...snapshot, years: years.slice(0, 1) }, theme, now, params })).toContain("Recent data unavailable");

@@ -18,7 +18,8 @@ export const renderHeatmap: CardRenderer<HeatmapParams> = ({ snapshot, theme, pa
 
   const gridW = weeks * (CELL + GAP) - GAP;
   const gridH = 7 * (CELL + GAP) - GAP;
-  const height = gridH + 48 + (params.show_month_labels === "1" ? 20 : 0);
+  const legendHeight = missing ? 16 : 0;
+  const height = gridH + 48 + (params.show_month_labels === "1" ? 20 : 0) + legendHeight;
   const width = gridW + 48;
 
   const b = new SvgBuilder({
@@ -38,9 +39,9 @@ export const renderHeatmap: CardRenderer<HeatmapParams> = ({ snapshot, theme, pa
     fill: theme.colors.text,
   });
 
-  if (missing) b.text({ x: width - 24, y: 28, content: missing === cells.length ? "Data unavailable" : "Outlined = unavailable", fontSize: 9, fill: theme.colors.textMuted, anchor: "end" });
+  if (missing) b.text({ x: 24, y: 44, content: missing === cells.length ? "Data unavailable" : "Outlined = unavailable", fontSize: 9, fill: theme.colors.textMuted });
 
-  const startY = params.show_month_labels === "1" ? 48 : 36;
+  const startY = (params.show_month_labels === "1" ? 48 : 36) + legendHeight;
 
   // Render cells
   cells.forEach((day, idx) => {
