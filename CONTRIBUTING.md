@@ -181,8 +181,9 @@ See `.opencode/skills/browser-review/SKILL.md` for the exact route, theme, and w
 2. Link the issue it resolves, if there is one.
 3. Describe what changed, why, and how you verified it.
 4. Include screenshots or a short recording for visual changes.
-5. Keep the PR mergeable; resolve review comments or explain why a suggestion does not apply.
-6. A maintainer will merge with a merge commit once CI is green and the review is resolved.
+5. Make small, logical commits and push each verified change incrementally. Keep the PR mergeable; resolve actionable review comments or explain why a suggestion does not apply.
+6. Verify CI and a completed GitHub Codex review on the exact final PR head; request a fresh review after any new commit. Address findings and unresolved threads before merging. If review is unavailable, leave the PR open and report it.
+7. A maintainer will merge with a normal merge commit, preserving the individual commits (no squash, rebase or history rewriting).
 
 Small, focused PRs with a clear verification section move fastest.
 

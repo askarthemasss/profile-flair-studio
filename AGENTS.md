@@ -25,3 +25,10 @@
   `pnpm exec playwright cli`. See `.opencode/skills/browser-review/SKILL.md`.
 - Provenance and licenses for the design references are recorded in
   [`docs/design/references.md`](docs/design/references.md).
+
+## Engineering and review
+
+- Make small, logically separate commits and push each verified change incrementally. Preserve commits with a normal merge; never squash, force-push, or rewrite published history.
+- Run the checks in [CONTRIBUTING.md](CONTRIBUTING.md), including documentation and the committed Action bundle.
+- Before merging, verify successful CI and a completed GitHub Codex review for the exact final PR head. Resolve actionable findings and unresolved threads; if the head changes, request review again and recheck CI. A stale review or green build alone is insufficient. If review is unavailable, leave the PR open and report the blocker.
+- Keep secrets and real user data out of tests. Do not publish, change live infrastructure, or trigger paid provider calls without explicit approval.

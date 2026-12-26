@@ -25,6 +25,8 @@
 - [ ] `pnpm build`
 - [ ] `pnpm validate:themes` (if a theme changed)
 - [ ] `pnpm check:svg` (if a card renderer or parameter changed)
+- [ ] `pnpm check:docs`
+- [ ] Rebuilt the Action bundle and checked for unexpected tracked bundle changes.
 
 ## UI review (if the studio changed)
 
@@ -49,3 +51,9 @@
 - [ ] I did not commit real tokens, `.env` files, or `.dev.vars` files.
 - [ ] I did not force-push or rewrite published history.
 - [ ] The PR is ready for review (not a draft).
+
+## Before merge (maintainer)
+
+- [ ] Small logical commits were pushed incrementally; use a normal merge commit, not squash or rebase.
+- [ ] Required CI succeeded on the exact final PR head.
+- [ ] GitHub Codex completed its review on that same head; all actionable findings and unresolved threads have been addressed. Re-request review if the head changed.
