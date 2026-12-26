@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # One root pnpm workspace and shared lockfile. No duplicate subdirectory jobs.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 2
+    # Routine version updates only; security fixes may require a major update.
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"

@@ -189,6 +189,21 @@ See `.opencode/skills/browser-review/SKILL.md` for the exact route, theme, and w
 
 Small, focused PRs with a clear verification section move fastest.
 
+## Dependency maintenance
+
+Dependabot uses the single root pnpm workspace through the `npm` ecosystem.
+Do not add separate entries for `apps/*` or `packages/*`: they share
+`pnpm-lock.yaml`, and separate scans can generate duplicate or incomplete updates.
+
+Routine updates are checked weekly, with at most two open version-update PRs.
+Leave updates separate by dependency and review non-security major upgrades
+manually. The major-version filter and version PR limit do not suppress
+Dependabot security updates when enabled in repository settings.
+
+Check the root lockfile, passing frozen install, exact-head CI and Codex review
+before merging a dependency PR. Never bypass frozen lockfile validation or
+auto-merge dependency updates. Existing PRs are not manually closed by this policy.
+
 ## Reporting bugs and security issues
 
 - Use the [bug report template](https://github.com/askarthemasss/sigil/issues/new?template=bug_report.yml) for reproducible bugs.
