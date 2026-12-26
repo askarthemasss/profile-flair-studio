@@ -67,6 +67,8 @@ export interface ContributionYear {
   total: number;
   /** days[0] = Jan 1 */
   days: number[];
+  /** Optional coverage mask for sparse upstream responses; absent on dense/legacy fixtures. */
+  observedDays?: boolean[];
 }
 
 export interface LanguageStat {

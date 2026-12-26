@@ -26,6 +26,7 @@ export const renderAlmanac: CardRenderer<AlmanacParams> = ({ snapshot, theme, pa
   const entry = years.find((y) => y.year === wanted) ?? (params.year === undefined ? years[years.length - 1] : undefined);
   const year = entry?.year ?? wanted;
   const days = entry?.days ?? [];
+  const complete = entry?.observedDays?.every(Boolean) ?? true;
 
   b.text({
     x: 24,
@@ -112,11 +113,11 @@ export const renderAlmanac: CardRenderer<AlmanacParams> = ({ snapshot, theme, pa
   });
 
   const metrics: [string, string][] = [
-    ["Contributions", (entry?.total ?? 0).toLocaleString()],
-    ["Active days", activeDays.toLocaleString()],
+    [complete ? "Contributions" : "Known contribs", (entry?.total ?? 0).toLocaleString()],
+    [complete ? "Active days" : "Known active days", activeDays.toLocaleString()],
     ["Busiest month", monthly[busiestMonth]! > 0 ? MONTHS[busiestMonth]! : "—"],
     ["Busiest day", busiestDayCount > 0 ? `${busiestDayLabel} · ${busiestDayCount}` : "—"],
-    ["Longest streak", `${longest}d`],
+    [complete ? "Longest streak" : "Known streak", `${longest}d`],
 
   ];
   // These metrics are strictly calendar-derived; current repository metadata cannot establish historical totals.

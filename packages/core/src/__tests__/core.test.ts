@@ -252,7 +252,7 @@ describe("computeAchievements", () => {
 
   it("renders source scope and explicit unavailability, never a false locked zero", () => {
     const sample = createMockSnapshot({
-      metricCoverage: { commits: "owned-repo-sample", reviews: "recent-public-events", discussionAnswers: "unavailable" },
+      metricCoverage: { commits: "owned-repo-sample", reviews: "recent-public-events", discussionAnswers: "unavailable", prsOpened: "public-total", issues: "public-total" },
     });
     const theme = resolveTheme("obsidian");
     const now = new Date("2025-01-01T00:00:00Z");

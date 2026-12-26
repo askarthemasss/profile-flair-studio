@@ -105,14 +105,14 @@ export function buildContributionYear(
   const days = new Array<number>(daysInYear).fill(0);
 
   let lastIndex = -1;
-  let total = 0;
+  const observedDays = new Array<boolean>(daysInYear).fill(false);
   for (const week of calendar.weeks) {
     for (const day of week.contributionDays) {
       const [y, m, d] = day.date.split("-").map(Number);
       const index = Math.floor((Date.UTC(y!, m! - 1, d!) - yearStart) / DAY_MS);
       if (index < 0 || index >= daysInYear) continue;
       days[index] = day.contributionCount;
-      total += day.contributionCount;
+      observedDays[index] = true;
       if (index > lastIndex) lastIndex = index;
     }
   }
@@ -125,7 +125,9 @@ export function buildContributionYear(
   );
   const length = isCurrentYear ? Math.min(lastIndex + 1, todayIndex + 1) : daysInYear;
 
-  return { year, total, days: days.slice(0, Math.max(length, 0)) };
+  const observed = observedDays.slice(0, Math.max(length, 0));
+  const trimmed = days.slice(0, observed.length);
+  return { year, total: trimmed.reduce((sum, count) => sum + count, 0), days: trimmed, ...(observed.every(Boolean) ? {} : { observedDays: observed }) };
 }
 
 /**

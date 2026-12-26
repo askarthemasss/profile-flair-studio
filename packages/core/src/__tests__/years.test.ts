@@ -37,6 +37,8 @@ describe("buildContributionYear", () => {
     expect(year!.days).toHaveLength(304); // Jan 1 through Oct 31
     expect(year!.days[0]).toBe(3);
     expect(year!.days[1]).toBe(0);
+    expect(year!.observedDays?.[1]).toBe(false);
+    expect(year!.observedDays?.[2]).toBe(true);
     expect(year!.days[2]).toBe(5);
     expect(year!.days[303]).toBe(2);
   });
