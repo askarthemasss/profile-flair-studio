@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import type { ApiErrorBody } from "@sigil/core";
+import { GITHUB_LOGIN_RE, type ApiErrorBody } from "@sigil/core";
 import { getOrRefreshSnapshot } from "../pipeline/refresh-snapshot.js";
 import { getTokenPool } from "../pipeline/token-pool.js";
 import { createEdgeSnapshotCache } from "../pipeline/edge-cache.js";
@@ -9,6 +9,7 @@ export const snapshotRoute = new Hono<{ Bindings: RenderEnv }>();
 
 snapshotRoute.get("/snapshot/:username", async (c) => {
   const username = c.req.param("username");
+  if (!GITHUB_LOGIN_RE.test(username)) return c.json({ code: "BAD_PARAMS", message: "Invalid GitHub username" } satisfies ApiErrorBody, 400, { "Cache-Control": "no-store" });
   const force = c.req.query("force") === "1";
 
   const tokenPool = getTokenPool(c.env.GITHUB_TOKEN_POOL || c.env.GITHUB_TOKEN);

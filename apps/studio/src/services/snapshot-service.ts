@@ -1,4 +1,4 @@
-import type { GithubSnapshot } from "@sigil/core";
+import { GITHUB_LOGIN_RE, type GithubSnapshot } from "@sigil/core";
 import { ENV } from "../lib/env.js";
 import { SnapshotError, fetchLiveProfile } from "./github-rest.js";
 import { buildDemoContributions } from "./demo-contributions.js";
@@ -58,7 +58,14 @@ function buildDemoSnapshot(login: string, now: Date): GithubSnapshot {
       forksEarned: 67202,
       restrictedContributions: 0,
     },
-    metricCoverage: { commits: "demo", reviews: "demo", discussionAnswers: "unavailable" },
+    metricCoverage: {
+      commits: "demo",
+      reviews: "demo",
+      discussionAnswers: "unavailable",
+      prsOpened: "demo",
+      prsMerged: "demo",
+      issues: "demo",
+    },
     streak: {
       current,
       currentStart,
@@ -74,6 +81,7 @@ function buildDemoSnapshot(login: string, now: Date): GithubSnapshot {
       { name: "C", color: "#555555", bytes: 4450000, repoCount: 8 },
       { name: "OpenSCAD", color: "#e5d500", bytes: 550000, repoCount: 4 },
     ],
+    topReposAvailable: true,
     topRepos: [
       {
         nameWithOwner: `${login}/linux`,
@@ -153,7 +161,8 @@ export async function fetchSnapshot(
   options: FetchSnapshotOptions = {},
 ): Promise<GithubSnapshot> {
   const handle = login.trim();
-  if (!handle) return getDemoSnapshot(DEMO_LOGIN);
+  if (!GITHUB_LOGIN_RE.test(handle))
+    throw new SnapshotError("not_found", "Invalid GitHub username", 400);
 
   const force = options.force === true;
   const key = handle.toLowerCase();

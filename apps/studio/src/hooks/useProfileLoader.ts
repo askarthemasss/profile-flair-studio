@@ -1,3 +1,4 @@
+import { GITHUB_LOGIN_RE } from "@sigil/core";
 import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { fetchSnapshot } from "../services/snapshot-service.js";
@@ -17,7 +18,7 @@ export function useProfileLoader() {
   return useCallback(
     (raw: string) => {
       const handle = raw.trim();
-      if (!handle) return;
+      if (!GITHUB_LOGIN_RE.test(handle)) return;
 
       // Move the preview, export panel, and URL state together. The imperative
       // fetch below seeds the same query key that useSnapshot observes.

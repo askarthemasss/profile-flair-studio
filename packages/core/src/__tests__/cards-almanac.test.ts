@@ -63,3 +63,14 @@ describe("renderAlmanac", () => {
     expect(renderAlmanac(input)).not.toContain("NaN");
   });
 });
+
+it("does not present current repository data as year-specific", () => {
+  const svg = renderAlmanac({
+    snapshot, theme: resolveTheme("obsidian"), now: new Date("2026-12-22T00:00:00Z"),
+    params: AlmanacParamsSchema.parse({ user: "octocat", year: 2026 }),
+  });
+  expect(svg).toContain("Contributions");
+  expect(svg).not.toContain("Top language");
+  expect(svg).not.toContain("Stars earned");
+  expect(svg).not.toContain("Top repos pushed");
+});

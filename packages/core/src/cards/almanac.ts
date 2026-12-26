@@ -26,6 +26,7 @@ export const renderAlmanac: CardRenderer<AlmanacParams> = ({ snapshot, theme, pa
   const entry = years.find((y) => y.year === wanted) ?? (params.year === undefined ? years[years.length - 1] : undefined);
   const year = entry?.year ?? wanted;
   const days = entry?.days ?? [];
+  const complete = entry?.observedDays?.every(Boolean) ?? true;
 
   b.text({
     x: 24,
@@ -90,11 +91,6 @@ export const renderAlmanac: CardRenderer<AlmanacParams> = ({ snapshot, theme, pa
   }
 
   const activeDays = days.filter((c) => c > 0).length;
-  const topLanguage = snapshot.languages[0]?.name ?? "—";
-  const reposPushed = snapshot.topRepos.filter(
-    (r) => new Date(r.pushedAt).getUTCFullYear() === year,
-  ).length;
-
   // Monthly bars.
   const chartX = 24;
   const chartW = width - 48;
@@ -117,15 +113,14 @@ export const renderAlmanac: CardRenderer<AlmanacParams> = ({ snapshot, theme, pa
   });
 
   const metrics: [string, string][] = [
-    ["Contributions", (entry?.total ?? 0).toLocaleString()],
-    ["Active days", activeDays.toLocaleString()],
+    [complete ? "Contributions" : "Known contribs", (entry?.total ?? 0).toLocaleString()],
+    [complete ? "Active days" : "Known active days", activeDays.toLocaleString()],
     ["Busiest month", monthly[busiestMonth]! > 0 ? MONTHS[busiestMonth]! : "—"],
     ["Busiest day", busiestDayCount > 0 ? `${busiestDayLabel} · ${busiestDayCount}` : "—"],
-    ["Longest streak", `${longest}d`],
-    ["Top language", topLanguage],
-    ["Top repos pushed", reposPushed.toLocaleString()],
-    ["Stars earned", snapshot.totals.starsEarned.toLocaleString()],
+    [complete ? "Longest streak" : "Known streak", `${longest}d`],
+
   ];
+  // These metrics are strictly calendar-derived; current repository metadata cannot establish historical totals.
   const colW = (width - 48) / 4;
   metrics.forEach(([label, value], i) => {
     const x = 24 + (i % 4) * colW;

@@ -63,3 +63,5 @@ Then reference the files from your profile README:
 | Output | Description |
 | --- | --- |
 | `files-written` | Number of SVGs written |
+
+Calendar cards preserve missing dates as unavailable. Almanac reports only year-specific contribution metrics; PR and issue counters and repository lists distinguish unavailable data from verified zero.

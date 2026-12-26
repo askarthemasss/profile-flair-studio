@@ -67,6 +67,8 @@ export interface ContributionYear {
   total: number;
   /** days[0] = Jan 1 */
   days: number[];
+  /** Optional coverage mask for sparse upstream responses; absent on dense/legacy fixtures. */
+  observedDays?: boolean[];
 }
 
 export interface LanguageStat {
@@ -99,7 +101,7 @@ export interface StreakStats {
 }
 
 /** Public counter coverage: a successful count can still be a bounded sample. */
-export type ScopedMetricKey = "commits" | "reviews" | "discussionAnswers";
+export type ScopedMetricKey = "commits" | "reviews" | "discussionAnswers" | "prsOpened" | "prsMerged" | "issues";
 export type MetricScope =
   | "rolling-year"
   | "owned-repo-sample"
@@ -143,6 +145,8 @@ export interface GithubSnapshot {
   languages: LanguageStat[];
   /** REST fallback has only primary-language repository counts, not byte totals. */
   languageCountBasis?: "primary";
+  /** True only when a top-repository lookup succeeded; older snapshots may omit this. */
+  topReposAvailable?: boolean;
   /** Top 30 by stars */
   topRepos: RepoStat[];
   fetchedAt: string;

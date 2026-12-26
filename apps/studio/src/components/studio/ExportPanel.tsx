@@ -1,3 +1,4 @@
+import { escapeXml, GITHUB_LOGIN_RE } from "@sigil/core";
 import React, { useEffect, useRef, useState } from "react";
 import { useStudioStore } from "../../store/studio-store.js";
 import { ENV } from "../../lib/env.js";
@@ -21,7 +22,7 @@ export const ExportPanel: React.FC = () => {
   const getCardUrl = (cardId: string, params: Record<string, string>) => {
     // Without a configured Worker this still resolves to an explicit
     // placeholder host, and the panel warns that the URLs are not live.
-    const url = new URL(`${renderOrigin()}/c/${cardId}/${user}`);
+    const url = new URL(`${renderOrigin()}/c/${cardId}/${encodeURIComponent(user)}`);
     url.searchParams.set("theme", theme);
     Object.entries(params).forEach(([k, v]) => {
       if (v) url.searchParams.set(k, v);
@@ -33,6 +34,7 @@ export const ExportPanel: React.FC = () => {
   };
 
   const generateOutput = (fmt: ExportFormat): string => {
+    if (!GITHUB_LOGIN_RE.test(user)) return "<!-- Invalid GitHub username -->";
     if (cards.length === 0) return "<!-- No cards configured -->";
 
     const profileUrl = `https://github.com/${user}`;
@@ -47,10 +49,7 @@ export const ExportPanel: React.FC = () => {
         return cards
           .map(
             (c) =>
-              `<a href="${profileUrl}"><img src="${getCardUrl(
-                c.card,
-                c.params,
-              )}" alt="${user}'s ${c.card}" /></a>`,
+              `<a href="${profileUrl}"><img src="${escapeXml(getCardUrl(c.card, c.params))}" alt="${user}'s ${c.card}" /></a>`,
           )
           .join("\n");
 

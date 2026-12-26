@@ -24,3 +24,10 @@ it("does not fall through to the browser GitHub API for a genuine Worker not-fou
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(fetch.mock.calls[0]?.[0]).toBe("https://fixture.example/snapshot/octocat?force=1");
 });
+
+it("rejects invalid usernames without requesting a snapshot", async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  await expect(fetchSnapshot("not a login")).rejects.toMatchObject({ status: 400 });
+  expect(fetch).not.toHaveBeenCalled();
+});

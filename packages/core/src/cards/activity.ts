@@ -2,33 +2,24 @@ import type { CardRenderer } from "../types.js";
 import type { ActivityParams } from "../params.js";
 import { SvgBuilder } from "../svg/builder.js";
 import { metricDisplay } from "../stats/metric-coverage.js";
+import { recentCalendar } from "../stats/recent-calendar.js";
 import { escapeXml } from "../svg/escape.js";
 
-export const renderActivity: CardRenderer<ActivityParams> = ({ snapshot, theme, params }) => {
+export const renderActivity: CardRenderer<ActivityParams> = ({ snapshot, theme, params, now }) => {
   const animate = params.animate === "1";
   const r = params.radius ?? theme.radius;
   const numWeeks = params.weeks ?? 12;
   const showDots = params.show_dots === "1";
 
-  // Gather recent daily contributions across years
-  const allDays = snapshot.years
-    .slice()
-    .sort((a, b) => a.year - b.year)
-    .flatMap((y) => y.days);
-
-  const totalDaysNeeded = numWeeks * 7;
-  const recentDays = allDays.length >= totalDaysNeeded ? allDays.slice(-totalDaysNeeded) : allDays;
-
-  // Group into weekly buckets
-  const weeklyTotals: number[] = [];
+  const recentDays = recentCalendar(snapshot.years, numWeeks, now);
+  const known = recentDays.filter((day) => day.count !== null);
+  const weeklyTotals: (number | null)[] = [];
   for (let i = 0; i < recentDays.length; i += 7) {
     const week = recentDays.slice(i, i + 7);
-    const sum = week.reduce((acc, val) => acc + val, 0);
-    weeklyTotals.push(sum);
+    weeklyTotals.push(week.some((day) => day.count === null) ? null : week.reduce((sum, day) => sum + (day.count ?? 0), 0));
   }
-
-  const maxVal = Math.max(...weeklyTotals, 1);
-  const totalRecent = weeklyTotals.reduce((a, b) => a + b, 0);
+  const maxVal = Math.max(...weeklyTotals.map((value) => value ?? 0), 1);
+  const totalRecent = known.reduce((sum, day) => sum + (day.count ?? 0), 0);
 
   const width = 495;
   const height = 195;
@@ -53,7 +44,7 @@ export const renderActivity: CardRenderer<ActivityParams> = ({ snapshot, theme, 
   b.text({
     x: width - 24,
     y: 36,
-    content: `${totalRecent.toLocaleString()} contribs (last ${numWeeks}w)`,
+    content: known.length === 0 ? "Recent data unavailable" : known.length < recentDays.length ? `${totalRecent.toLocaleString()} known · ${known.length}/${recentDays.length} days` : `${totalRecent.toLocaleString()} contribs (last ${numWeeks}w)`,
     fontSize: 11,
     fill: theme.colors.textMuted,
     anchor: "end",
@@ -66,46 +57,31 @@ export const renderActivity: CardRenderer<ActivityParams> = ({ snapshot, theme, 
   const chartH = 68;
   const baseY = chartY + chartH;
 
-  if (weeklyTotals.length > 1) {
-    const step = chartW / (weeklyTotals.length - 1);
-    const points = weeklyTotals.map((val, idx) => {
-      const x = chartX + idx * step;
-      const y = baseY - (val / maxVal) * chartH;
-      return { x, y };
-    });
-
-    const pathData = points.reduce((acc, pt, i) => {
-      return i === 0
-        ? `M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`
-        : `${acc} L ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
-    }, "");
-
-    const areaData = `${pathData} L ${points[points.length - 1]!.x.toFixed(1)} ${baseY} L ${points[0]!.x.toFixed(1)} ${baseY} Z`;
-
-    // Area fill
-    b.raw(`<path d="${areaData}" fill="${escapeXml(theme.colors.accent)}" opacity="0.15"/>`);
-
-    // Stroke line
-    b.raw(
-      `<path d="${pathData}" fill="none" stroke="${escapeXml(theme.colors.accent)}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
-    );
-
-    // Dots if enabled
-    if (showDots) {
-      points.forEach((pt) => {
-        b.raw(
-          `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="3" fill="${escapeXml(theme.colors.accent)}" stroke="${escapeXml(theme.colors.bg)}" stroke-width="1.5"/>`,
-        );
-      });
+  const step = chartW / Math.max(1, weeklyTotals.length - 1);
+  const points = weeklyTotals.map((value, i) => value === null ? null : { x: chartX + i * step, y: baseY - value / maxVal * chartH });
+  const segments: { x: number; y: number }[][] = [];
+  for (const point of points) {
+    if (!point) { segments.push([]); continue; }
+    if (!segments.length) segments.push([]);
+    segments[segments.length - 1]!.push(point);
+  }
+  for (const segment of segments) {
+    if (!segment.length) continue;
+    const path = segment.map((point, i) => `${i ? "L" : "M"} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(" ");
+    if (segment.length > 1) {
+      const area = `${path} L ${segment[segment.length - 1]!.x.toFixed(1)} ${baseY} L ${segment[0]!.x.toFixed(1)} ${baseY} Z`;
+      b.raw(`<path d="${area}" fill="${escapeXml(theme.colors.accent)}" opacity="0.15"/>`);
+      b.raw(`<path d="${path}" fill="none" stroke="${escapeXml(theme.colors.accent)}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
     }
+    if (showDots || segment.length === 1) for (const point of segment) b.raw(`<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="3" fill="${escapeXml(theme.colors.accent)}"/>`);
   }
 
   // Summary footer grid
   const metrics: [string, string | number][] = [
     metricDisplay(snapshot, "commits", "Commits"),
-    ["PRs Opened", snapshot.totals.prsOpened.toLocaleString()],
+    metricDisplay(snapshot, "prsOpened", "PRs"),
     metricDisplay(snapshot, "reviews", "Reviews"),
-    ["Issues", snapshot.totals.issues.toLocaleString()],
+    metricDisplay(snapshot, "issues", "Issues"),
   ];
 
   const colWidth = (width - 48) / metrics.length;

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { CardId } from "@sigil/core";
+import { GITHUB_LOGIN_RE, type CardId } from "@sigil/core";
 import type { ExportFormat, PackCard, StudioState } from "../types.js";
 
 function makeUid(card: CardId): string {
@@ -31,7 +31,10 @@ export const useStudioStore = create<ExtendedStudioState>()(
       selectedUid: DEFAULT_CARDS[0]!.uid,
       exportFormat: "markdown",
 
-      setUser: (user) => set({ user }),
+      setUser: (user) => {
+        const handle = user.trim();
+        if (GITHUB_LOGIN_RE.test(handle)) set({ user: handle });
+      },
       setTheme: (theme) => set({ theme }),
       setOverride: (k, hex) =>
         set((s) => {
@@ -103,6 +106,14 @@ export const useStudioStore = create<ExtendedStudioState>()(
     }),
     {
       name: "sigil-studio-state",
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<ExtendedStudioState> | undefined;
+        const user =
+          typeof saved?.user === "string" && GITHUB_LOGIN_RE.test(saved.user.trim())
+            ? saved.user.trim()
+            : current.user;
+        return { ...current, ...saved, user };
+      },
     },
   ),
 );

@@ -72,8 +72,8 @@ cardRoute.get("/c/:kind/:username", async (c) => {
   // instead of reaching GitHub.
   const searchParams = Object.fromEntries(new URL(c.req.url).searchParams);
   const parsedParams = CARD_PARAM_SCHEMAS[kindParam].safeParse({
-    user: username,
     ...searchParams,
+    user: username,
   });
 
   if (!parsedParams.success) {

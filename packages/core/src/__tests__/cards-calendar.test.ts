@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { recentCalendar } from "../stats/recent-calendar.js";
+import { renderActivity } from "../cards/activity.js";
 import { renderSkyline } from "../cards/skyline.js";
 import { renderHeatmap } from "../cards/heatmap.js";
 import { renderStreak } from "../cards/streak.js";
-import { SkylineParamsSchema, HeatmapParamsSchema, StreakParamsSchema } from "../params.js";
+import { SkylineParamsSchema, HeatmapParamsSchema, StreakParamsSchema, ActivityParamsSchema } from "../params.js";
 import { resolveTheme } from "../themes/index.js";
 import type { ContributionYear, GithubSnapshot } from "../types.js";
 
@@ -87,4 +89,22 @@ describe("calendar cards", () => {
       else env["TZ"] = original;
     }
   });
+});
+
+it("keeps missing years and stale calendar days unknown in a UTC window", () => {
+  const now = new Date("2026-01-10T05:00:00Z");
+  const years = [makeYear(2024, 366, { 365: 7 }), makeYear(2026, 3, { 0: 2 })];
+  const days = recentCalendar(years, 12, now);
+  expect(days).toHaveLength(84);
+  expect(days[0]?.date).toBe("2025-10-19");
+  expect(days.at(-1)).toEqual({ date: "2026-01-10", count: null });
+  expect(days.find(d => d.date === "2026-01-02")?.count).toBe(0);
+  const snapshot = { years, totals: { commits: 0, prsOpened: 0, reviews: 0, issues: 0 } } as GithubSnapshot;
+  const heat = renderHeatmap({ snapshot, theme, now, params: HeatmapParamsSchema.parse({ user: "octocat", weeks: 12 }) });
+  expect(heat).toContain('data-date="2025-12-31" data-count="unavailable"');
+  expect(heat).not.toContain("2024-12-31");
+  expect(heat).toMatch(/<text x="24" y="44"[^>]*>Outlined = unavailable<\/text>/);
+  const params = ActivityParamsSchema.parse({ user: "octocat" });
+  expect(renderActivity({ snapshot, theme, now, params })).toContain("2 known · 3/84 days");
+  expect(renderActivity({ snapshot: { ...snapshot, years: years.slice(0, 1) }, theme, now, params })).toContain("Recent data unavailable");
 });

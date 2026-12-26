@@ -148,7 +148,8 @@ async function refreshSnapshot({
     return { snapshot: null, error: "UPSTREAM" };
   }
 
-  const topRepos: RepoStat[] = (reposRes.error ? [] : (reposRes.data?.user?.repositories?.nodes ?? [])).map((n) => ({
+  const repoNodes = reposRes.error ? null : reposRes.data?.user?.repositories?.nodes;
+  const topRepos: RepoStat[] = (Array.isArray(repoNodes) ? repoNodes : []).map((n) => ({
     nameWithOwner: n.nameWithOwner,
     description: n.description,
     stars: n.stargazerCount,
@@ -190,6 +191,7 @@ async function refreshSnapshot({
   }
 
   const snapshot = normalizeStatsResponse(statsRes.data, topRepos, years);
+  snapshot.topReposAvailable = Array.isArray(repoNodes);
 
   // 3. Fetch and embed avatar data URI
   if (statsRes.data.user.avatarUrl) {

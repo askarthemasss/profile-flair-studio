@@ -35,7 +35,7 @@ function createMockSnapshot(overrides: Partial<GithubSnapshot> = {}): GithubSnap
       contributedTo: 15,
       restrictedContributions: 100,
     },
-    metricCoverage: { commits: "rolling-year", reviews: "rolling-year", discussionAnswers: "public-total" },
+    metricCoverage: { commits: "rolling-year", reviews: "rolling-year", discussionAnswers: "public-total", prsOpened: "rolling-year", prsMerged: "unavailable", issues: "rolling-year" },
     streak: {
       current: 5,
       currentStart: "2024-01-01",
@@ -252,7 +252,7 @@ describe("computeAchievements", () => {
 
   it("renders source scope and explicit unavailability, never a false locked zero", () => {
     const sample = createMockSnapshot({
-      metricCoverage: { commits: "owned-repo-sample", reviews: "recent-public-events", discussionAnswers: "unavailable" },
+      metricCoverage: { commits: "owned-repo-sample", reviews: "recent-public-events", discussionAnswers: "unavailable", prsOpened: "public-total", issues: "public-total" },
     });
     const theme = resolveTheme("obsidian");
     const now = new Date("2025-01-01T00:00:00Z");
@@ -276,6 +276,7 @@ describe("computeAchievements", () => {
     expect(failed).toContain("Commits (n/a)");
     expect(failed).toContain("Reviews (n/a)");
     expect(failed).not.toContain("1,200");
+    expect(failed).toContain("partial rank");
   });
 
   it("normalizes a GraphQL rolling-year snapshot without inventing discussion or missing review counts", () => {
@@ -289,7 +290,7 @@ describe("computeAchievements", () => {
       },
     } };
     const missing = normalizeStatsResponse(raw);
-    expect(missing.metricCoverage).toEqual({ commits: "rolling-year", reviews: "unavailable", discussionAnswers: "unavailable" });
+    expect(missing.metricCoverage).toMatchObject({ commits: "rolling-year", reviews: "unavailable", discussionAnswers: "unavailable", prsMerged: "unavailable" });
     expect(computeAchievements(missing).find((a) => a.id === "commit-marathoner")?.value).toBe(0);
     expect(computeAchievements(missing).find((a) => a.id === "code-reviewer")?.value).toBeNull();
     raw.user.contributionsCollection.totalPullRequestReviewContributions = 0;

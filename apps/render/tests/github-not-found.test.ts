@@ -109,3 +109,36 @@ it("uses a data-revision cache namespace for normalized snapshots", async () => 
   expect(match.mock.calls[0]?.[0].url).toContain(`/snapshots/${CACHE_DATA_REVISION}/fixture`);
   expect(put.mock.calls[0]?.[0].url).toContain(`/snapshots/${CACHE_DATA_REVISION}/fixture`);
 });
+
+it("rejects invalid path usernames before any network lookup, even with user query overrides", async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const ctx = { waitUntil: vi.fn() };
+  const env = { GITHUB_TOKEN: "fixture" };
+  const snapshot = await worker.fetch(new Request("https://fixture.example/v1/snapshot/not%20a%20login"), env, ctx as never);
+  expect(snapshot.status).toBe(400);
+  expect(await snapshot.json()).toMatchObject({ code: "BAD_PARAMS" });
+  const card = await worker.fetch(new Request("https://fixture.example/v1/c/overview/not%20a%20login?user=octocat"), env, ctx as never);
+  expect(card.headers.get("X-Sigil-Error")).toBe("BAD_PARAMS");
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("preserves public profile data when the independent top-repository GraphQL query fails", async () => {
+  const emptyCalendar = { totalContributions: 0, weeks: [] };
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
+    const { query } = JSON.parse(String(init.body));
+    const result = query.includes("SigilStats") ? { data: { user: {
+      databaseId: 1, login: "fixture", name: null, bio: null, createdAt: "2020-01-01T00:00:00Z", avatarUrl: "",
+      followers: { totalCount: 0 }, following: { totalCount: 0 }, gists: { totalCount: 0 }, organizations: { totalCount: 0 },
+      repositories: { totalCount: 12, nodes: [] },
+      contributionsCollection: { totalCommitContributions: 0, totalIssueContributions: 0, totalPullRequestContributions: 0,
+        totalRepositoriesWithContributedCommits: 0, restrictedContributionsCount: 0, contributionCalendar: emptyCalendar },
+    } } } : query.includes("SigilTopRepos") ? { errors: [{ message: "fixture query failure", type: "INTERNAL" }] }
+      : query.includes("SigilYears") ? { data: { user: { contributionsCollection: { contributionYears: [] } } } }
+      : { data: { user: { contributionsCollection: { contributionCalendar: emptyCalendar } } } };
+    return new Response(JSON.stringify(result), { headers: { "Content-Type": "application/json" } });
+  }));
+  const result = await getOrRefreshSnapshot({ login: "fixture", tokenPool: new TokenPool("synthetic"), forceRefresh: true });
+  expect(result.error).toBeNull();
+  expect(result.snapshot).toMatchObject({ totals: { ownedRepos: 12 }, topRepos: [], topReposAvailable: false, metricCoverage: { prsOpened: "rolling-year", issues: "rolling-year" } });
+});
