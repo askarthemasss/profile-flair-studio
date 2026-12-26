@@ -172,18 +172,23 @@ interface PublicEvent {
 async function classifyGithubError(res: Response): Promise<SnapshotError> {
   const remaining = res.headers.get("x-ratelimit-remaining");
   const retryAfter = res.headers.get("retry-after");
-  let throttled = res.status === 429 ||
-    (res.status === 403 && (remaining === "0" || retryAfter !== null));
+  let throttled =
+    res.status === 429 || (res.status === 403 && (remaining === "0" || retryAfter !== null));
   if (res.status === 403 && !throttled) {
     // The browser cannot always see every upstream response header.
-    const body = await res.json().catch(() => null) as { message?: unknown } | null;
-    throttled = typeof body?.message === "string" &&
+    const body = (await res.json().catch(() => null)) as { message?: unknown } | null;
+    throttled =
+      typeof body?.message === "string" &&
       /(?:rate limit exceeded|secondary rate limit|abuse detection)/i.test(body.message);
   }
   if (throttled) {
     const now = Date.now();
-    let retryAt = retryAfter === null ? NaN :
-      /^\d+$/.test(retryAfter.trim()) ? now + Number(retryAfter) * 1000 : Date.parse(retryAfter);
+    let retryAt =
+      retryAfter === null
+        ? NaN
+        : /^\d+$/.test(retryAfter.trim())
+          ? now + Number(retryAfter) * 1000
+          : Date.parse(retryAfter);
     if (remaining === "0") {
       const reset = res.headers.get("x-ratelimit-reset");
       if (reset && /^\d+$/.test(reset)) {
@@ -195,9 +200,12 @@ async function classifyGithubError(res: Response): Promise<SnapshotError> {
     }
     if (!Number.isFinite(retryAt) || retryAt <= now) retryAt = now + 60_000;
     const minutes = Math.ceil((retryAt - now) / 60_000);
-    return new SnapshotError("rate_limit",
+    return new SnapshotError(
+      "rate_limit",
       `GitHub request limit reached, try again in about ${minutes} minute${minutes === 1 ? "" : "s"}`,
-      res.status, retryAt);
+      res.status,
+      retryAt,
+    );
   }
   if (res.status === 404) {
     return new SnapshotError("not_found", "No GitHub user with that login", 404);
@@ -218,7 +226,9 @@ class GithubRequest {
   readonly signal = this.controller.signal;
   throttle: SnapshotError | undefined;
 
-  abort() { this.controller.abort(); }
+  abort() {
+    this.controller.abort();
+  }
 
   async fetch(path: string): Promise<Response> {
     if (this.throttle) throw this.throttle;
