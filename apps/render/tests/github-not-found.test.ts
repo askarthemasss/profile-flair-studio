@@ -109,3 +109,16 @@ it("uses a data-revision cache namespace for normalized snapshots", async () => 
   expect(match.mock.calls[0]?.[0].url).toContain(`/snapshots/${CACHE_DATA_REVISION}/fixture`);
   expect(put.mock.calls[0]?.[0].url).toContain(`/snapshots/${CACHE_DATA_REVISION}/fixture`);
 });
+
+it("rejects invalid path usernames before any network lookup, even with user query overrides", async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal("fetch", fetch);
+  const ctx = { waitUntil: vi.fn() };
+  const env = { GITHUB_TOKEN: "fixture" };
+  const snapshot = await worker.fetch(new Request("https://fixture.example/v1/snapshot/not%20a%20login"), env, ctx as never);
+  expect(snapshot.status).toBe(400);
+  expect(await snapshot.json()).toMatchObject({ code: "BAD_PARAMS" });
+  const card = await worker.fetch(new Request("https://fixture.example/v1/c/overview/not%20a%20login?user=octocat"), env, ctx as never);
+  expect(card.headers.get("X-Sigil-Error")).toBe("BAD_PARAMS");
+  expect(fetch).not.toHaveBeenCalled();
+});

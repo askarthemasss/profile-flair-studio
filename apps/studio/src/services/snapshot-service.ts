@@ -1,4 +1,4 @@
-import type { GithubSnapshot } from "@sigil/core";
+import { GITHUB_LOGIN_RE, type GithubSnapshot } from "@sigil/core";
 import { ENV } from "../lib/env.js";
 import { SnapshotError, fetchLiveProfile } from "./github-rest.js";
 import { buildDemoContributions } from "./demo-contributions.js";
@@ -154,7 +154,8 @@ export async function fetchSnapshot(
   options: FetchSnapshotOptions = {},
 ): Promise<GithubSnapshot> {
   const handle = login.trim();
-  if (!handle) return getDemoSnapshot(DEMO_LOGIN);
+  if (!GITHUB_LOGIN_RE.test(handle))
+    throw new SnapshotError("not_found", "Invalid GitHub username", 400);
 
   const force = options.force === true;
   const key = handle.toLowerCase();

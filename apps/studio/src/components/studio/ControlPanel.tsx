@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useIsFetching } from "@tanstack/react-query";
-import { BUILTIN_THEMES, HEX_RE, type Theme } from "@sigil/core";
+import { BUILTIN_THEMES, GITHUB_LOGIN_RE, HEX_RE, type Theme } from "@sigil/core";
 import { useStudioStore } from "../../store/studio-store.js";
 import { useProfileLoader } from "../../hooks/useProfileLoader.js";
 import { User, Palette, Sliders, RotateCcw, Search, Loader2 } from "lucide-react";
@@ -31,7 +31,8 @@ export const ControlPanel: React.FC = () => {
   const isFetching = useIsFetching({ queryKey: ["snapshot"] }) > 0;
   // A different handle must be able to supersede an in-flight lookup; the
   // loader and useSnapshot cancel the old request when the store moves.
-  const canLoad = draftUser.trim().length > 0;
+  const canLoad = GITHUB_LOGIN_RE.test(draftUser.trim());
+  const userInvalid = draftUser.trim().length > 0 && !canLoad;
 
   const accentInvalid = accentDraft.trim().length > 0 && !isHex(accentDraft);
   const bgInvalid = bgDraft.trim().length > 0 && !isHex(bgDraft);
@@ -172,6 +173,8 @@ export const ControlPanel: React.FC = () => {
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
+            aria-invalid={userInvalid}
+            aria-describedby={userInvalid ? "username-error" : undefined}
             maxLength={39}
             className="notebook-field min-w-0 flex-1 font-mono"
           />
@@ -190,6 +193,11 @@ export const ControlPanel: React.FC = () => {
             <span>Load</span>
           </button>
         </form>
+        {userInvalid ? (
+          <p id="username-error" role="status" className="text-sm text-crimson">
+            Enter a valid GitHub username (letters, numbers, single hyphens).
+          </p>
+        ) : null}
         <p className="text-sm leading-relaxed text-warm-grey">
           Fetches when you press Load; typing never spends GitHub API calls.
         </p>
