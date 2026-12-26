@@ -135,10 +135,44 @@ describe("computeStreak", () => {
       { date: "2024-01-05", count: 3 },
       { date: "2024-01-06", count: 2 },
     ];
-    const result = computeStreak(days);
+    const result = computeStreak(days, new Date("2024-01-06T12:00:00Z"));
     expect(result.longest).toBe(3);
     expect(result.longestStart).toBe("2024-01-04");
     expect(result.longestEnd).toBe("2024-01-06");
+  });
+  const now = new Date("2025-01-02T12:00:00Z");
+  const active = [
+    { date: "2024-12-31", count: 1 },
+    { date: "2025-01-01", count: 2 },
+  ];
+
+  it("keeps yesterday's streak current while today is zero or absent", () => {
+    for (const days of [active, [...active, { date: "2025-01-02", count: 0 }]]) {
+      expect(computeStreak(days, now)).toMatchObject({
+        current: 2, longest: 2, currentStart: "2024-12-31", longestEnd: "2025-01-01",
+      });
+    }
+    expect(computeStreak([...active, { date: "2025-01-02", count: 1 }], now).current).toBe(3);
+    expect(computeStreak(active, new Date("2025-01-03T00:00:00Z")).current).toBe(0);
+  });
+
+  it("breaks streaks across gaps and counts repeated calendar days only once", () => {
+    const days = [
+      { date: "2025-01-01", count: 2 },
+      { date: "2024-12-28", count: 4 },
+      { date: "2025-01-01", count: 1 },
+      { date: "2025-01-05", count: 100 }, // future row
+    ];
+    expect(computeStreak(days, now)).toMatchObject({
+      current: 1, longest: 1, currentStart: "2025-01-01", totalContributions: 6, activeDays: 2,
+    });
+  });
+
+  it("uses UTC calendar adjacency across leap day", () => {
+    const days = ["2024-02-28", "2024-02-29", "2024-03-01"].map((date) => ({ date, count: 1 }));
+    expect(computeStreak(days, new Date("2024-03-01T23:59:00Z"))).toMatchObject({
+      current: 3, longest: 3, currentStart: "2024-02-28",
+    });
   });
 });
 

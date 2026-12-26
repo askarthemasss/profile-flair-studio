@@ -624,7 +624,7 @@ async function fetchLiveProfile(login: string, signal?: AbortSignal): Promise<Gi
       forksEarned: owned.reduce((sum, r) => sum + r.forks_count, 0),
       restrictedContributions: 0,
     },
-    streak: computeStreak(streakDays),
+    streak: computeStreak(streakDays, now),
     years,
     languages: aggregateLanguages(owned),
     languageCountBasis: "primary",
