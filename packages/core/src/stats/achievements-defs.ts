@@ -4,6 +4,7 @@ import type {
   AchievementTier,
   GithubSnapshot,
 } from "../types.js";
+import { measuredMetric } from "./metric-coverage.js";
 
 const TIERS: AchievementTier[] = ["bronze", "silver", "gold", "obsidian"];
 
@@ -12,7 +13,8 @@ export const ACHIEVEMENT_DEFS: AchievementDef[] = [
     id: "commit-marathoner",
     family: "volume",
     name: "Commit Marathoner",
-    description: "Total lifetime commits",
+    description: "Observed commits within the source’s stated coverage",
+    scopedMetric: "commits",
     metric: (s) => s.totals.commits,
     thresholds: [500, 2_000, 8_000, 25_000],
   },
@@ -36,7 +38,8 @@ export const ACHIEVEMENT_DEFS: AchievementDef[] = [
     id: "code-reviewer",
     family: "collaboration",
     name: "Code Reviewer",
-    description: "Pull request reviews submitted",
+    description: "Observed pull request reviews within the source’s stated coverage",
+    scopedMetric: "reviews",
     metric: (s) => s.totals.reviews,
     thresholds: [10, 50, 200, 500],
   },
@@ -77,6 +80,7 @@ export const ACHIEVEMENT_DEFS: AchievementDef[] = [
     family: "collaboration",
     name: "Galaxy Brain",
     description: "Discussion answers marked as helpful",
+    scopedMetric: "discussionAnswers",
     metric: (s) => s.totals.discussionAnswers,
     thresholds: [2, 8, 16, 32],
   },
@@ -84,12 +88,12 @@ export const ACHIEVEMENT_DEFS: AchievementDef[] = [
 
 export function computeAchievements(s: GithubSnapshot): AchievementState[] {
   return ACHIEVEMENT_DEFS.map((def) => {
-    const value = def.metric(s);
+    const value = def.scopedMetric ? measuredMetric(s, def.scopedMetric) : def.metric(s);
     let tier: AchievementTier | null = null;
-    let nextAt: number | null = def.thresholds[0];
+    let nextAt: number | null = value === null ? null : def.thresholds[0];
 
     for (let i = 0; i < TIERS.length; i++) {
-      if (value >= def.thresholds[i]!) {
+      if (value !== null && value >= def.thresholds[i]!) {
         tier = TIERS[i]!;
         nextAt = def.thresholds[i + 1] ?? null;
       }

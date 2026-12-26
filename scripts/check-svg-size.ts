@@ -32,6 +32,7 @@ const mockSnapshot: GithubSnapshot = {
     forksEarned: 350,
     restrictedContributions: 120,
   },
+  metricCoverage: { commits: "rolling-year", reviews: "rolling-year", discussionAnswers: "public-total" },
   streak: {
     current: 12,
     currentStart: "2026-09-01T00:00:00Z",

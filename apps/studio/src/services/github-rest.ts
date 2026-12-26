@@ -28,7 +28,7 @@
  * presses Load, aborts superseded lookups, and `snapshot-service.ts` caches
  * results for 10 minutes, so normal browsing stays under the limits. Counters
  * GitHub cannot hand back unauthenticated (`discussionAnswers`, the
- * restricted-contribution split) stay at zero rather than being invented.
+ * restricted-contribution split) are not inferred; discussion coverage is marked unavailable.
  */
 import type { ContributionYear, GithubSnapshot, LanguageStat, RepoStat } from "@sigil/core";
 import { buildContributionYear, computeStreak, type RawContributionCalendar } from "@sigil/core";
@@ -340,8 +340,12 @@ async function fetchOwnedRepos(handle: string, signal?: AbortSignal): Promise<Gi
  */
 const EVENTS_PAGE_CAP = 3;
 
-async function fetchPublicEvents(handle: string, signal?: AbortSignal): Promise<PublicEvent[]> {
+async function fetchPublicEvents(
+  handle: string,
+  signal?: AbortSignal,
+): Promise<{ events: PublicEvent[]; available: boolean }> {
   const all: PublicEvent[] = [];
+  let available = false;
 
   for (let page = 1; page <= EVENTS_PAGE_CAP; page++) {
     try {
@@ -355,7 +359,9 @@ async function fetchPublicEvents(handle: string, signal?: AbortSignal): Promise<
       if (!res.ok) break;
 
       const body = (await res.json()) as PublicEvent[];
-      if (!Array.isArray(body) || body.length === 0) break;
+      if (!Array.isArray(body)) break;
+      available = true;
+      if (body.length === 0) break;
       all.push(...body);
       if (body.length < 100) break;
     } catch (error) {
@@ -364,7 +370,7 @@ async function fetchPublicEvents(handle: string, signal?: AbortSignal): Promise<
     }
   }
 
-  return all;
+  return { events: all, available };
 }
 
 /**
@@ -383,7 +389,7 @@ async function searchCommitCount(
   login: string,
   repos: GithubRepo[],
   signal?: AbortSignal,
-): Promise<number> {
+): Promise<number | null> {
   if (repos.length === 0) return 0;
 
   const qualifiers = repos.map((r) => `repo:${r.full_name}`).join(" ");
@@ -393,15 +399,15 @@ async function searchCommitCount(
 
   try {
     const body = await ghJson<SearchCount>(`/search/commits?${q.toString()}`, signal);
-    return body.total_count ?? 0;
+    return Number.isFinite(body.total_count) ? body.total_count : null;
   } catch (error) {
     if (signal?.aborted) throw error;
-    // A failed commit search leaves the commit total at zero rather than
-    // failing the profile; the other cards still have live data.
+    // A failed commit search leaves the metric unavailable, not measured zero;
+    // the other cards can still show data.
     if (error instanceof SnapshotError && error.kind === "rate_limit") {
       throw new SnapshotError("rate_limit", "GitHub request limit reached, try again later", 403);
     }
-    return 0;
+    return null;
   }
 }
 
@@ -509,7 +515,7 @@ async function fetchLiveProfile(login: string, signal?: AbortSignal): Promise<Gi
   // stats, while the counters, events, and contribution calendar feed their own
   // cards. Run them together so the browser's connection pool hides most of
   // the latency.
-  const [repos, prsOpened, prsMerged, issues, events, orgs, contribs, avatarDataUri] =
+  const [repos, prsOpened, prsMerged, issues, eventResult, orgs, contribs, avatarDataUri] =
     await Promise.all([
       fetchOwnedRepos(handle, signal),
       searchCount("is:pr author", login, signal),
@@ -544,10 +550,9 @@ async function fetchLiveProfile(login: string, signal?: AbortSignal): Promise<Gi
     "CommitCommentEvent",
     "GollumEvent",
   ]);
-  // Review submissions, not PRs that were reviewed: `reviewed-by:` matches a
-  // PR once no matter how many reviews it received. The events feed covers
-  // roughly 90 days and is capped at 300 events, so this is a recent lower
-  // bound; the Worker path uses GraphQL's lifetime total.
+  // Review submissions, not PRs that were reviewed. The events feed is a
+  // recent lower bound; GraphQL uses a rolling-year contribution count.
+  const { events } = eventResult;
   const reviews = events.filter((e) => e.type === "PullRequestReviewEvent").length;
 
   const ownPrefix = `${login.toLowerCase()}/`;
@@ -612,7 +617,7 @@ async function fetchLiveProfile(login: string, signal?: AbortSignal): Promise<Gi
     gists: user.public_gists ?? 0,
     organizations: orgs,
     totals: {
-      commits,
+      commits: commits ?? 0,
       prsOpened,
       prsMerged,
       reviews,
@@ -623,6 +628,11 @@ async function fetchLiveProfile(login: string, signal?: AbortSignal): Promise<Gi
       starsEarned: owned.reduce((sum, r) => sum + r.stargazers_count, 0),
       forksEarned: owned.reduce((sum, r) => sum + r.forks_count, 0),
       restrictedContributions: 0,
+    },
+    metricCoverage: {
+      commits: commits === null ? "unavailable" : "owned-repo-sample",
+      reviews: eventResult.available ? "recent-public-events" : "unavailable",
+      discussionAnswers: "unavailable",
     },
     streak: computeStreak(streakDays, now),
     years,

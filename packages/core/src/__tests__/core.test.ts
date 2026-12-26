@@ -3,6 +3,11 @@ import { computeRank } from "../stats/rank.js";
 import { computeStreak } from "../stats/streak.js";
 import { computeAchievements } from "../stats/achievements-defs.js";
 import type { GithubSnapshot } from "../types.js";
+import { renderAchievements } from "../cards/achievements.js";
+import { renderOverview } from "../cards/overview.js";
+import { AchievementsParamsSchema, OverviewParamsSchema } from "../params.js";
+import { resolveTheme } from "../themes/index.js";
+import { normalizeStatsResponse, type RawStatsResponse } from "../github/normalize.js";
 
 function createMockSnapshot(overrides: Partial<GithubSnapshot> = {}): GithubSnapshot {
   return {
@@ -30,6 +35,7 @@ function createMockSnapshot(overrides: Partial<GithubSnapshot> = {}): GithubSnap
       contributedTo: 15,
       restrictedContributions: 100,
     },
+    metricCoverage: { commits: "rolling-year", reviews: "rolling-year", discussionAnswers: "public-total" },
     streak: {
       current: 5,
       currentStart: "2024-01-01",
@@ -227,5 +233,68 @@ describe("computeAchievements", () => {
 
     const pullShark = achievements.find((a) => a.id === "pull-shark");
     expect(pullShark?.tier).toBe("silver");
+  });
+
+  it("distinguishes known zero from unavailable and legacy placeholder metrics", () => {
+    const sample = createMockSnapshot();
+    sample.totals.discussionAnswers = 0;
+    const known = computeAchievements(sample).find((a) => a.id === "galaxy-brain");
+    expect(known).toMatchObject({ value: 0, tier: null, nextAt: 2 });
+
+    sample.metricCoverage = { commits: "rolling-year", reviews: "rolling-year", discussionAnswers: "unavailable" };
+    expect(computeAchievements(sample).find((a) => a.id === "galaxy-brain")).toMatchObject({
+      value: null, tier: null, nextAt: null,
+    });
+    delete sample.metricCoverage;
+    expect(computeAchievements(sample).find((a) => a.id === "galaxy-brain")?.value).toBeNull();
+    expect(computeAchievements(sample).find((a) => a.id === "commit-marathoner")?.value).toBeNull();
+  });
+
+  it("renders source scope and explicit unavailability, never a false locked zero", () => {
+    const sample = createMockSnapshot({
+      metricCoverage: { commits: "owned-repo-sample", reviews: "recent-public-events", discussionAnswers: "unavailable" },
+    });
+    const theme = resolveTheme("obsidian");
+    const now = new Date("2025-01-01T00:00:00Z");
+    const achievements = renderAchievements({
+      snapshot: sample, theme, now, params: AchievementsParamsSchema.parse({ user: "octocat", animate: "0" }),
+    });
+    expect(achievements).toContain("Commits: top 15 owned repos · Reviews: recent public events");
+    expect(achievements).toContain("Unavailable: Galaxy Brain");
+    expect(achievements).toContain("/ 8 measured unlocked");
+    expect(achievements).not.toContain("Locked (0/2)");
+    const overview = renderOverview({
+      snapshot: sample, theme, now, params: OverviewParamsSchema.parse({ user: "octocat", animate: "0" }),
+    });
+    expect(overview).toContain("Commits (repo sample)");
+    expect(overview).toContain("Reviews (recent)");
+
+    sample.metricCoverage = { commits: "unavailable", reviews: "unavailable", discussionAnswers: "unavailable" };
+    const failed = renderOverview({
+      snapshot: sample, theme, now, params: OverviewParamsSchema.parse({ user: "octocat", animate: "0" }),
+    });
+    expect(failed).toContain("Commits (n/a)");
+    expect(failed).toContain("Reviews (n/a)");
+    expect(failed).not.toContain("1,200");
+  });
+
+  it("normalizes a GraphQL rolling-year snapshot without inventing discussion or missing review counts", () => {
+    const raw: RawStatsResponse = { user: {
+      databaseId: 1, login: "octocat", name: null, bio: null, createdAt: "2020-01-01T00:00:00Z", avatarUrl: "",
+      followers: { totalCount: 0 }, following: { totalCount: 0 }, gists: { totalCount: 0 }, organizations: { totalCount: 0 },
+      repositories: { totalCount: 0, nodes: [] },
+      contributionsCollection: {
+        totalCommitContributions: 0, totalIssueContributions: 0, restrictedContributionsCount: 0,
+        totalRepositoriesWithContributedCommits: 0, contributionCalendar: { totalContributions: 0, weeks: [] },
+      },
+    } };
+    const missing = normalizeStatsResponse(raw);
+    expect(missing.metricCoverage).toEqual({ commits: "rolling-year", reviews: "unavailable", discussionAnswers: "unavailable" });
+    expect(computeAchievements(missing).find((a) => a.id === "commit-marathoner")?.value).toBe(0);
+    expect(computeAchievements(missing).find((a) => a.id === "code-reviewer")?.value).toBeNull();
+    raw.user.contributionsCollection.totalPullRequestReviewContributions = 0;
+    const zero = normalizeStatsResponse(raw);
+    expect(zero.metricCoverage?.reviews).toBe("rolling-year");
+    expect(computeAchievements(zero).find((a) => a.id === "code-reviewer")?.value).toBe(0);
   });
 });

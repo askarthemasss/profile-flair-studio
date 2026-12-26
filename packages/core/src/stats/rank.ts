@@ -1,4 +1,5 @@
 import type { GithubSnapshot, RankResult, RankTier } from "../types.js";
+import { measuredMetric } from "./metric-coverage.js";
 
 const TIERS: RankTier[] = [
   "initiate",
@@ -53,11 +54,11 @@ function sigmoid(x: number): number {
 
 export function computeRank(s: GithubSnapshot): RankResult {
   const raw = {
-    commits: s.totals.commits,
+    commits: measuredMetric(s, "commits") ?? 0,
     starsEarned: s.totals.starsEarned,
     prsOpened: s.totals.prsOpened,
     followers: s.followers,
-    reviews: s.totals.reviews,
+    reviews: measuredMetric(s, "reviews") ?? 0,
     issues: s.totals.issues,
     streak: s.streak.longest,
     ownedRepos: s.totals.ownedRepos,

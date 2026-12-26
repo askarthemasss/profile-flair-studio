@@ -1,6 +1,7 @@
 import type { CardRenderer } from "../types.js";
 import type { ActivityParams } from "../params.js";
 import { SvgBuilder } from "../svg/builder.js";
+import { metricDisplay } from "../stats/metric-coverage.js";
 import { escapeXml } from "../svg/escape.js";
 
 export const renderActivity: CardRenderer<ActivityParams> = ({ snapshot, theme, params }) => {
@@ -101,9 +102,9 @@ export const renderActivity: CardRenderer<ActivityParams> = ({ snapshot, theme, 
 
   // Summary footer grid
   const metrics: [string, string | number][] = [
-    ["Commits", snapshot.totals.commits.toLocaleString()],
+    metricDisplay(snapshot, "commits", "Commits"),
     ["PRs Opened", snapshot.totals.prsOpened.toLocaleString()],
-    ["PR Reviews", snapshot.totals.reviews.toLocaleString()],
+    metricDisplay(snapshot, "reviews", "Reviews"),
     ["Issues", snapshot.totals.issues.toLocaleString()],
   ];
 

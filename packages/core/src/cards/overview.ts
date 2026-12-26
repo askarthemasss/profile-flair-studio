@@ -1,6 +1,7 @@
 import type { CardRenderer } from "../types.js";
 import type { OverviewParams } from "../params.js";
 import { SvgBuilder } from "../svg/builder.js";
+import { metricDisplay } from "../stats/metric-coverage.js";
 import { computeRank } from "../stats/rank.js";
 
 export const renderOverview: CardRenderer<OverviewParams> = ({ snapshot, theme, params }) => {
@@ -36,10 +37,10 @@ export const renderOverview: CardRenderer<OverviewParams> = ({ snapshot, theme, 
 
   // Stats grid
   const stats: [string, string | number][] = [
-    ["Commits", snapshot.totals.commits.toLocaleString()],
+    metricDisplay(snapshot, "commits", "Commits"),
     ["PRs", snapshot.totals.prsOpened.toLocaleString()],
     ["Issues", snapshot.totals.issues.toLocaleString()],
-    ["Reviews", snapshot.totals.reviews.toLocaleString()],
+    metricDisplay(snapshot, "reviews", "Reviews"),
     ["Stars", snapshot.totals.starsEarned.toLocaleString()],
     ["Repos", snapshot.totals.ownedRepos.toString()],
   ];
