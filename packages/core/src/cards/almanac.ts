@@ -90,11 +90,6 @@ export const renderAlmanac: CardRenderer<AlmanacParams> = ({ snapshot, theme, pa
   }
 
   const activeDays = days.filter((c) => c > 0).length;
-  const topLanguage = snapshot.languages[0]?.name ?? "—";
-  const reposPushed = snapshot.topRepos.filter(
-    (r) => new Date(r.pushedAt).getUTCFullYear() === year,
-  ).length;
-
   // Monthly bars.
   const chartX = 24;
   const chartW = width - 48;
@@ -122,10 +117,9 @@ export const renderAlmanac: CardRenderer<AlmanacParams> = ({ snapshot, theme, pa
     ["Busiest month", monthly[busiestMonth]! > 0 ? MONTHS[busiestMonth]! : "—"],
     ["Busiest day", busiestDayCount > 0 ? `${busiestDayLabel} · ${busiestDayCount}` : "—"],
     ["Longest streak", `${longest}d`],
-    ["Top language", topLanguage],
-    ["Top repos pushed", reposPushed.toLocaleString()],
-    ["Stars earned", snapshot.totals.starsEarned.toLocaleString()],
+
   ];
+  // These metrics are strictly calendar-derived; current repository metadata cannot establish historical totals.
   const colW = (width - 48) / 4;
   metrics.forEach(([label, value], i) => {
     const x = 24 + (i % 4) * colW;
