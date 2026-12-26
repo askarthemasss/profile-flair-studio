@@ -13,7 +13,7 @@ By participating, you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 - **Write code** for the studio, core renderers, Worker, or Action. Issues labeled **good first issue** and **help wanted** are a good starting point.
 - **Review pull requests** and leave constructive, specific feedback.
 
-For questions and open-ended ideas, use [GitHub Discussions](https://github.com/askarthemasss/profile-flair-studio/discussions) instead of an issue.
+For questions and open-ended ideas, use [GitHub Discussions](https://github.com/askarthemasss/sigil/discussions) instead of an issue.
 
 ## Development setup
 
@@ -26,8 +26,8 @@ For questions and open-ended ideas, use [GitHub Discussions](https://github.com/
 ### First run
 
 ```bash
-git clone https://github.com/<your-fork>/profile-flair-studio.git
-cd profile-flair-studio
+git clone https://github.com/<your-fork>/sigil.git
+cd sigil
 corepack enable
 pnpm install
 pnpm dev
@@ -188,7 +188,7 @@ Small, focused PRs with a clear verification section move fastest.
 
 ## Reporting bugs and security issues
 
-- Use the [bug report template](https://github.com/askarthemasss/profile-flair-studio/issues/new?template=bug_report.yml) for reproducible bugs.
+- Use the [bug report template](https://github.com/askarthemasss/sigil/issues/new?template=bug_report.yml) for reproducible bugs.
 - Do **not** open a public issue for a security vulnerability. Follow [`SECURITY.md`](SECURITY.md) instead.
 - For a broken deploy or a leaked secret, contact the maintainer privately first.
 

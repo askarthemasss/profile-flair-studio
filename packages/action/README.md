@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: askarthemasss/profile-flair-studio/packages/action@main
+      - uses: askarthemasss/sigil/packages/action@main
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           username: ${{ github.repository_owner }}
@@ -36,6 +36,8 @@ jobs:
           git diff --staged --quiet || git commit -m "chore: refresh Sigil cards"
           git push
 ```
+
+The example refers to the current Sigil repository; pin a reviewed commit SHA instead of `main` if you require a reproducible Action version. Use a public profile repository when publishing cards. Only public repository metadata is requested; do not grant private-repository permissions to a token used for public cards. Contribution counters come from a rolling-year GitHub collection and reflect the API viewer's visibility; they are not lifetime totals. Discussion-answer achievements are marked unavailable. Review the generated SVGs before sharing.
 
 Then reference the files from your profile README:
 
@@ -54,7 +56,7 @@ Then reference the files from your profile README:
 | `output-dir` | no | `.sigil` |
 | `cards` | no | all thirteen kinds |
 
-`cards` accepts a comma-separated list of: `overview`, `streak`, `languages`, `heatmap`, `skyline`, `activity`, `achievements`, `repo`, `banner`.
+`cards` accepts a comma-separated list of: `overview`, `streak`, `languages`, `heatmap`, `skyline`, `activity`, `achievements`, `repo`, `rhythm-dial`, `pinned-ledger`, `almanac`, `constellation`, `banner`.
 
 ## Outputs
 

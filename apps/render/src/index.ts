@@ -57,7 +57,7 @@ app.notFound((c) => {
     {
       error: "Endpoint not found",
       documentation:
-        "https://github.com/askarthemasss/profile-flair-studio/blob/main/apps/render/README.md",
+        "https://github.com/askarthemasss/sigil/blob/main/apps/render/README.md",
     },
     404,
   );

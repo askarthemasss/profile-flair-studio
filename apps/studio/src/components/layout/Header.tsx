@@ -62,7 +62,7 @@ export const Header: React.FC = () => {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <a
-            href="https://github.com/askarthemasss/profile-flair-studio"
+            href="https://github.com/askarthemasss/sigil"
             target="_blank"
             rel="noreferrer"
             className="notebook-btn notebook-btn--secondary notebook-btn--icon text-warm-grey hover:text-charcoal"

@@ -5,7 +5,7 @@ import { SectionTitle } from "../components/ui/SectionTitle.js";
 import { Plus } from "lucide-react";
 
 const THEME_SUBMISSION_URL =
-  "https://github.com/askarthemasss/profile-flair-studio/issues/new?template=theme_submission.yml";
+  "https://github.com/askarthemasss/sigil/issues/new?template=theme_submission.yml";
 
 export const ThemesPage: React.FC = () => {
   return (
