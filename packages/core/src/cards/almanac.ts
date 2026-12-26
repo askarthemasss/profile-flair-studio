@@ -2,6 +2,7 @@ import type { CardRenderer } from "../types.js";
 import type { AlmanacParams } from "../params.js";
 import { SvgBuilder } from "../svg/builder.js";
 import { escapeXml } from "../svg/escape.js";
+import { yearCoverage, periodCoverage, periodLabel } from "../stats/year-coverage.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -25,8 +26,9 @@ export const renderAlmanac: CardRenderer<AlmanacParams> = ({ snapshot, theme, pa
   const wanted = params.year ?? now.getUTCFullYear();
   const entry = years.find((y) => y.year === wanted) ?? (params.year === undefined ? years[years.length - 1] : undefined);
   const year = entry?.year ?? wanted;
-  const days = entry?.days ?? [];
-  const complete = entry?.observedDays?.every(Boolean) ?? true;
+  const days = entry ? yearCoverage(entry, now) : [];
+  const coverage = periodCoverage(days);
+  const complete = coverage.complete;
 
   b.text({
     x: 24,
@@ -53,19 +55,21 @@ export const renderAlmanac: CardRenderer<AlmanacParams> = ({ snapshot, theme, pa
 
   // Monthly totals from day-of-year data.
   const monthLengths = [31, isLeap(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  const monthly = new Array<number>(12).fill(0);
   let cursor = 0;
-  monthLengths.forEach((len, month) => {
-    for (let d = 0; d < len; d++) monthly[month]! += days[cursor + d] ?? 0;
+  const monthly = monthLengths.map((len) => {
+    const period = periodCoverage(days.slice(cursor, cursor + len));
     cursor += len;
+    return period;
   });
-  const maxMonth = Math.max(...monthly, 1);
-  const busiestMonth = monthly.indexOf(Math.max(...monthly));
+  const maxMonth = Math.max(...monthly.map((period) => period.complete ? period.total : 0), 1);
+  const busiestMonth = complete && coverage.total > 0
+    ? monthly.findIndex((period) => period.total === maxMonth)
+    : -1;
 
   let busiestDayIdx = -1;
   let busiestDayCount = 0;
   days.forEach((count, idx) => {
-    if (count > busiestDayCount) {
+    if (count !== null && count > busiestDayCount) {
       busiestDayCount = count;
       busiestDayIdx = idx;
     }
@@ -86,22 +90,30 @@ export const renderAlmanac: CardRenderer<AlmanacParams> = ({ snapshot, theme, pa
   let longest = 0;
   let run = 0;
   for (const count of days) {
-    run = count > 0 ? run + 1 : 0;
+    run = count !== null && count > 0 ? run + 1 : 0;
     longest = Math.max(longest, run);
   }
 
-  const activeDays = days.filter((c) => c > 0).length;
+  const activeDays = days.filter((c) => c !== null && c > 0).length;
   // Monthly bars.
   const chartX = 24;
   const chartW = width - 48;
   const baseY = 132;
   const barW = chartW / 12;
-  monthly.forEach((value, month) => {
-    const h = Math.max(2, (value / maxMonth) * 64);
+  if (!complete) b.text({
+    x: 24, y: 52, content: coverage.observed ? "Outlined = incomplete" : "Calendar unavailable",
+    fontSize: 10, fill: theme.colors.textMuted,
+  });
+  monthly.forEach((period, month) => {
     const x = chartX + month * barW + 3;
-    b.raw(
-      `<rect x="${x.toFixed(1)}" y="${(baseY - h).toFixed(1)}" width="${(barW - 6).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${escapeXml(month === busiestMonth ? theme.colors.accent : theme.colors.accent2)}" opacity="${month === busiestMonth ? "1" : "0.55"}"><title>${MONTHS[month]}: ${value.toLocaleString()} contributions</title></rect>`,
-    );
+    if (period.complete) {
+      const h = Math.max(2, (period.total / maxMonth) * 64);
+      b.raw(
+        `<rect x="${x.toFixed(1)}" y="${(baseY - h).toFixed(1)}" width="${(barW - 6).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${escapeXml(month === busiestMonth ? theme.colors.accent : theme.colors.accent2)}" opacity="${month === busiestMonth ? "1" : "0.55"}" data-count="${period.total}"><title>${MONTHS[month]}: ${periodLabel(period)}</title></rect>`,
+      );
+    } else if (period.elapsed) {
+      b.raw(`<rect x="${x.toFixed(1)}" y="${baseY - 6}" width="${(barW - 6).toFixed(1)}" height="6" rx="2" fill="none" stroke="${escapeXml(theme.colors.textMuted)}" data-count="unavailable"><title>${MONTHS[month]}: ${periodLabel(period)}</title></rect>`);
+    }
     b.text({
       x: x + (barW - 6) / 2,
       y: baseY + 16,
@@ -113,11 +125,11 @@ export const renderAlmanac: CardRenderer<AlmanacParams> = ({ snapshot, theme, pa
   });
 
   const metrics: [string, string][] = [
-    [complete ? "Contributions" : "Known contribs", (entry?.total ?? 0).toLocaleString()],
-    [complete ? "Active days" : "Known active days", activeDays.toLocaleString()],
-    ["Busiest month", monthly[busiestMonth]! > 0 ? MONTHS[busiestMonth]! : "—"],
-    ["Busiest day", busiestDayCount > 0 ? `${busiestDayLabel} · ${busiestDayCount}` : "—"],
-    [complete ? "Longest streak" : "Known streak", `${longest}d`],
+    [complete ? "Contributions" : "Known contribs", coverage.observed ? coverage.total.toLocaleString() : "—"],
+    [complete ? "Active days" : "Known active days", coverage.observed ? activeDays.toLocaleString() : "—"],
+    ["Busiest month", busiestMonth >= 0 ? MONTHS[busiestMonth]! : "—"],
+    ["Busiest day", complete && busiestDayCount > 0 ? `${busiestDayLabel} · ${busiestDayCount}` : "—"],
+    [complete ? "Longest streak" : "Known streak", coverage.observed ? `${longest}d` : "—"],
 
   ];
   // These metrics are strictly calendar-derived; current repository metadata cannot establish historical totals.

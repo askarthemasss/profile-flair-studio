@@ -2,6 +2,7 @@ import type { CardRenderer, ContributionYear } from "../types.js";
 import type { SkylineParams } from "../params.js";
 import { SvgBuilder } from "../svg/builder.js";
 import { escapeXml } from "../svg/escape.js";
+import { yearCoverage, periodCoverage, periodLabel } from "../stats/year-coverage.js";
 
 const COLS = 53; // 52 complete weeks plus the final partial week
 const BAR_W = 7;
@@ -18,17 +19,14 @@ export const renderSkyline: CardRenderer<SkylineParams> = ({ snapshot, theme, pa
   const year = params.year ?? now.getUTCFullYear();
 
   const yearData = getYearData(snapshot.years, year);
-  const days = yearData?.days ?? [];
+  const days = yearData ? yearCoverage(yearData, now) : [];
+  const coverage = periodCoverage(days);
 
-  // Sum every day into weekly buckets, including the last partial week
-  const weeks: number[] = [];
-  for (let w = 0; w < COLS; w++) {
-    let sum = 0;
-    for (let d = 0; d < 7; d++) sum += days[w * 7 + d] ?? 0;
-    weeks.push(sum);
-  }
-
-  const maxVal = Math.max(...weeks, 1);
+  // Sum elapsed calendar days within each seven-day bucket, including the final partial week.
+  const weeks = Array.from({ length: COLS }, (_, week) =>
+    periodCoverage(days.slice(week * 7, week * 7 + 7)),
+  );
+  const maxVal = Math.max(...weeks.map((period) => period.complete ? period.total : 0), 1);
   const gridW = COLS * (BAR_W + BAR_GAP) - BAR_GAP;
   const width = gridW + 48;
   const height = MAX_H + 72;
@@ -57,7 +55,7 @@ export const renderSkyline: CardRenderer<SkylineParams> = ({ snapshot, theme, pa
   b.text({
     x: width - 24,
     y: 28,
-    content: `${weeks.reduce((sum, count) => sum + count, 0)} contributions`,
+    content: !coverage.observed ? "Calendar unavailable" : coverage.complete ? `${coverage.total} contributions` : `${coverage.total} known · ${coverage.observed}/${coverage.elapsed} days`,
     fontSize: 10,
     fill: theme.colors.textMuted,
     anchor: "end",
@@ -65,9 +63,18 @@ export const renderSkyline: CardRenderer<SkylineParams> = ({ snapshot, theme, pa
 
   const baseY = height - 24;
 
-  weeks.forEach((val, i) => {
-    const barH = Math.max(2, Math.round((val / maxVal) * MAX_H));
+  if (!coverage.complete && coverage.observed) b.text({
+    x: 24, y: 42, content: "Outlined = incomplete", fontSize: 9, fill: theme.colors.textMuted,
+  });
+  weeks.forEach((period, i) => {
     const x = 24 + i * (BAR_W + BAR_GAP);
+    if (!period.elapsed) return;
+    if (!period.complete) {
+      b.raw(`<rect x="${x}" y="${baseY - 6}" width="${BAR_W}" height="6" rx="1" fill="none" stroke="${escapeXml(theme.colors.textMuted)}" data-count="unavailable"><title>Week ${i + 1}: ${periodLabel(period)}</title></rect>`);
+      return;
+    }
+    const val = period.total;
+    const barH = Math.max(2, Math.round((val / maxVal) * MAX_H));
     const y = baseY - barH;
     const intensity = val === 0 ? 0 : Math.min(3, Math.floor((val / maxVal) * 4));
     const fill = val === 0 ? theme.colors.bgAlt : (theme.heat[intensity] ?? theme.colors.accent);
