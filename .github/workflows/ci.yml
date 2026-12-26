@@ -32,13 +32,8 @@ jobs:
       - name: Lint
         run: pnpm --filter @sigil/studio lint
 
-      - name: Test (packages/core)
-        run: pnpm --filter @sigil/core test
-
-      - name: Test (render and studio integration)
-        run: |
-          pnpm --filter @sigil/core exec vitest run --root ../../apps/render
-          pnpm --filter @sigil/core exec vitest run --root ../../apps/studio
+      - name: Test (core, render and studio)
+        run: pnpm test
 
       - name: Build core
         run: pnpm --filter @sigil/core build
@@ -48,6 +43,12 @@ jobs:
 
       - name: Build action
         run: pnpm --filter @sigil/action build
+
+      - name: Validate documentation
+        run: pnpm check:docs
+
+      - name: Verify committed Action bundle
+        run: git diff --exit-code -- packages/action/dist/index.js
 
       - name: Validate themes
         run: pnpm validate:themes

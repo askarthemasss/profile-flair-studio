@@ -150,7 +150,9 @@ pnpm lint
 pnpm test
 pnpm build
 pnpm validate:themes
+pnpm check:docs
 pnpm check:svg
+git diff --exit-code -- packages/action/dist/index.js
 ```
 
 For UI changes, also verify:
